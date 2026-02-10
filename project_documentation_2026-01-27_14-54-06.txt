@@ -1,0 +1,4552 @@
+================================================================================
+DOCUMENTAÇÃO DO PROJETO
+================================================================================
+Projeto: program_analytics
+Pasta base: C:\Users\vanil\Documents\PROJETOS\program_analytics
+Caminhos alvo selecionados: ., src
+Data/Hora: 27/01/2026 às 14:54:06
+================================================================================
+
+ÍNDICE DE PASTAS
+----------------------------------------
+📁 Raiz (.)
+📁 data
+📁 data\projects
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit\cases
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit\cases\20260127_123726_66747996968
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\reports
+📁 pages
+📁 src
+
+================================================================================
+
+ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+--------------------------------------------------
+
+📁 Raiz (.)
+│
+├── 📄 Dockerfile
+│   ┌─── CONTEÚDO ───
+│   │ FROM python:3.11-slim
+│   │ WORKDIR /app
+│   │ COPY requirements.txt /app/requirements.txt
+│   │ RUN pip install --no-cache-dir -r requirements.txt
+│   │ COPY . /app
+│   │ EXPOSE 8501
+│   │ CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+│   │ 
+│   └────────────────
+│
+├── 📄 README.md
+│   ┌─── CONTEÚDO ───
+│   │ # Ao Seu Lado • Análise Financeira (sem Excel)
+│   │ 
+│   │ App Streamlit para substituir o fluxo em Excel/PowerPivot:
+│   │ 
+│   │ - Upload de **Base de Beneficiários** + **Ficha Médica** (CSV ou XLSX)
+│   │ - **Mapeamento com confirmação** (o app sugere mesmo se os nomes mudarem)
+│   │ - Você pode **mapear vários identificadores** e escolher qual usar na etapa de Configuração
+│   │ - Cálculo: **Tempo de Programa**, **Grupos (G1..G4)**, **Momento Mês**, **Antes/Depois**
+│   │ - Resultados gerais e por grupos + filtros dinâmicos
+│   │ - **Outliers** com explicação (top custos, serviço, agrupamento, internamento)
+│   │ - Exportação em CSV
+│   │ 
+│   │ ## Rodar
+│   │ 
+│   │ ### Docker
+│   │ ```bash
+│   │ docker compose up --build
+│   │ ```
+│   │ Acesse http://localhost:8501
+│   │ 
+│   │ ### Local
+│   │ ```bash
+│   │ python -m venv .venv
+│   │ # Windows: .venv\Scripts\activate
+│   │ source .venv/bin/activate
+│   │ pip install -r requirements.txt
+│   │ streamlit run streamlit_app.py
+│   │ ```
+│   │ 
+│   └────────────────
+│
+├── 📄 docker-compose.yml
+│   ┌─── CONTEÚDO ───
+│   │ services:
+│   │   ao-seu-lado:
+│   │     build: .
+│   │     ports:
+│   │       - "8501:8501"
+│   │     volumes:
+│   │       - ./:/app
+│   │       - ./data:/app/data
+│   │     environment:
+│   │       - STREAMLIT_SERVER_PORT=8501
+│   │       - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+│   │ 
+│   └────────────────
+│
+├── 📄 gerar_documentacao.py
+│   ┌─── CONTEÚDO ───
+│   │ #!/usr/bin/env python3
+│   │ # -*- coding: utf-8 -*-
+│   │ # comando para gerar o documento do projeto: python gerar_documentacao.py
+│   │ 
+│   │ """
+│   │ Gerador de Documentação de Projeto
+│   │ Gera um arquivo de texto com a estrutura completa do projeto,
+│   │ incluindo pastas, arquivos e conteúdo dos arquivos.
+│   │ Permite escolher apenas caminhos específicos, incluindo subpastas aninhadas
+│   │ como "src/components".
+│   │ """
+│   │ 
+│   │ import os
+│   │ import datetime
+│   │ from pathlib import Path
+│   │ 
+│   │ 
+│   │ # ---------------------------------------------------------------
+│   │ # CONFIGURAÇÃO: Informe os caminhos que deseja documentar
+│   │ # Exemplo: ["src"] ou ["src", "backend"]
+│   │ # Para subpastas aninhadas, use: ["src/components"]
+│   │ # ---------------------------------------------------------------
+│   │ TARGET_SUBFOLDERS = [".", "src"]  # Configure o caminho desejado aqui
+│   │ # ---------------------------------------------------------------
+│   │ 
+│   │ 
+│   │ def should_ignore_path(path_name):
+│   │     """
+│   │     Define quais pastas e arquivos devem ser ignorados
+│   │     """
+│   │     ignore_patterns = {
+│   │         'venv', 'env', '.venv', '.env',
+│   │         'node_modules', 'vendor', 'packages',
+│   │         '__pycache__', '.pytest_cache', '.mypy_cache',
+│   │         'build', 'dist', '.build', '.dist',
+│   │         'target', 'bin', 'obj', '.gitignore',
+│   │         '.git', '.svn', '.hg', '.bzr',
+│   │         '.vscode', '.idea', '.vs', '.eclipse',
+│   │         'logs', 'log', '.logs', 'temp', 'tmp', '.tmp',
+│   │         '.next', '.nuxt', '.output', 'coverage',
+│   │         '.nyc_output', '.sass-cache'
+│   │     }
+│   │ 
+│   │     ignore_files = {
+│   │         '.gitignore', '.dockerignore', '.env.example',
+│   │         'package-lock.json', 'yarn.lock', 'composer.lock',
+│   │         '.DS_Store', 'Thumbs.db', 'desktop.ini'
+│   │     }
+│   │ 
+│   │     return path_name.lower() in ignore_patterns or path_name in ignore_files
+│   │ 
+│   │ 
+│   │ def is_text_file(file_path):
+│   │     """
+│   │     Verifica se o arquivo é de texto e deve ter seu conteúdo incluído
+│   │     """
+│   │     text_extensions = {
+│   │         '.py', '.js', '.ts', '.jsx', '.tsx', '.html', '.htm', '.css', '.scss', '.sass',
+│   │         '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
+│   │         '.txt', '.md', '.rst', '.log', '.csv', '.sql', '.sh', '.bat', '.ps1',
+│   │         '.php', '.rb', '.go', '.java', '.c', '.cpp', '.h', '.hpp',
+│   │         '.r', '.ipynb', '.dockerfile', '.makefile', '.gitignore',
+│   │         '.env', '.example', '.template', '.sample'
+│   │     }
+│   │ 
+│   │     file_extension = Path(file_path).suffix.lower()
+│   │     file_name = Path(file_path).name.lower()
+│   │ 
+│   │     if file_extension in text_extensions:
+│   │         return True
+│   │ 
+│   │     no_extension_text_files = {
+│   │         'readme', 'license', 'changelog', 'dockerfile',
+│   │         'makefile', 'requirements', 'pipfile'
+│   │     }
+│   │ 
+│   │     if file_extension == '' and file_name in no_extension_text_files:
+│   │         return True
+│   │ 
+│   │     return False
+│   │ 
+│   │ 
+│   │ def get_file_content(file_path):
+│   │     """
+│   │     Lê o conteúdo do arquivo de forma segura
+│   │     """
+│   │     try:
+│   │         with open(file_path, 'r', encoding='utf-8') as file:
+│   │             return file.read(524288)  # Limite a 0.5 MB por arquivo
+│   │     except UnicodeDecodeError:
+│   │         try:
+│   │             with open(file_path, 'r', encoding='latin-1') as file:
+│   │                 return file.read(524288)
+│   │         except:
+│   │             return "[ERRO: Não foi possível ler o arquivo com encoding alternativo]"
+│   │     except Exception as e:
+│   │         return f"[ERRO: {str(e)}]"
+│   │ 
+│   │ 
+│   │ # =========================================================================
+│   │ # FUNÇÃO DE FILTRAGEM CORRIGIDA (USANDO CAMINHOS RELATIVOS)
+│   │ # =========================================================================
+│   │ def is_path_in_targets(current_abs_path, root_abs_path, target_paths_objects):
+│   │     """
+│   │     Verifica se o caminho atual deve ser incluído.
+│   │     - current_abs_path: Path absoluto do item atual
+│   │     - root_abs_path: Path absoluto da raiz do projeto
+│   │     - target_paths_objects: lista de Path RELATIVOS (ex: Path('src/components'))
+│   │     """
+│   │     try:
+│   │         rel_path = current_abs_path.relative_to(root_abs_path)
+│   │     except ValueError:
+│   │         return False  # Fora da raiz do projeto
+│   │ 
+│   │     for target in target_paths_objects:
+│   │         # Caso 1: Caminho atual é o alvo ou está dentro dele
+│   │         if rel_path == target or rel_path.is_relative_to(target):
+│   │             return True
+│   │         # Caso 2: Caminho atual é pai do alvo (precisa descer no os.walk)
+│   │         if target.is_relative_to(rel_path):
+│   │             return True
+│   │     return False
+│   │ # =========================================================================
+│   │ 
+│   │ 
+│   │ def generate_project_documentation():
+│   │     """
+│   │     Gera a documentação completa do projeto, filtrando pelos caminhos alvo
+│   │     """
+│   │     current_dir = Path.cwd()
+│   │     timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+│   │     output_file = f"project_documentation_{timestamp}.txt"
+│   │ 
+│   │     # Usa caminhos RELATIVOS para os alvos
+│   │     target_paths_objects = [Path(p.strip()) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │     target_display = [p.strip().rstrip(os.sep) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │ 
+│   │     if not target_paths_objects:
+│   │         raise ValueError("Nenhum caminho alvo configurado em TARGET_SUBFOLDERS.")
+│   │ 
+│   │     with open(output_file, 'w', encoding='utf-8') as doc_file:
+│   │         doc_file.write("=" * 80 + "\n")
+│   │         doc_file.write("DOCUMENTAÇÃO DO PROJETO\n")
+│   │         doc_file.write("=" * 80 + "\n")
+│   │         doc_file.write(f"Projeto: {current_dir.name}\n")
+│   │         doc_file.write(f"Pasta base: {current_dir}\n")
+│   │         doc_file.write(f"Caminhos alvo selecionados: {', '.join(target_display) or 'Nenhum'}\n")
+│   │         doc_file.write(f"Data/Hora: {datetime.datetime.now().strftime('%d/%m/%Y às %H:%M:%S')}\n")
+│   │         doc_file.write("=" * 80 + "\n\n")
+│   │ 
+│   │         # ---------------------------------------------------------
+│   │         # ÍNDICE DE PASTAS
+│   │         # ---------------------------------------------------------
+│   │         doc_file.write("ÍNDICE DE PASTAS\n")
+│   │         doc_file.write("-" * 40 + "\n")
+│   │ 
+│   │         folders = []
+│   │         for root, dirs, files in os.walk(current_dir):
+│   │             current_path = Path(root)
+│   │ 
+│   │             # Remove pastas ignoradas
+│   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ 
+│   │             # Filtra apenas caminhos relevantes
+│   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │                 dirs[:] = []  # Não desce em subpastas irrelevantes
+│   │                 continue
+│   │ 
+│   │             relative = current_path.relative_to(current_dir)
+│   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │             folders.append(rel_str)
+│   │             doc_file.write(f"📁 {rel_str}\n")
+│   │ 
+│   │         doc_file.write("\n" + "=" * 80 + "\n\n")
+│   │ 
+│   │         # ---------------------------------------------------------
+│   │         # ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │         # ---------------------------------------------------------
+│   │         doc_file.write("ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS\n")
+│   │         doc_file.write("-" * 50 + "\n\n")
+│   │ 
+│   │         total_files = 0
+│   │ 
+│   │         for root, dirs, files in os.walk(current_dir):
+│   │             current_path = Path(root)
+│   │ 
+│   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ 
+│   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │                 dirs[:] = []
+│   │                 continue
+│   │ 
+│   │             relative = current_path.relative_to(current_dir)
+│   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │ 
+│   │             files = [f for f in files if not should_ignore_path(f)]
+│   │             # Separar targets em pastas e arquivos
+│   │             target_folders = [t for t in target_paths_objects if not t.suffix]
+│   │             target_files = [t for t in target_paths_objects if t.suffix]
+│   │ 
+│   │             # Determinar se deve listar todos os arquivos nesta pasta (apenas se for target ou subpasta)
+│   │             should_list_all = any(relative == tf or relative.is_relative_to(tf) for tf in target_folders)
+│   │ 
+│   │             files_to_include = sorted(files) if should_list_all else []
+│   │ 
+│   │             # Adicionar arquivos alvo específicos nesta pasta
+│   │             for tf in target_files:
+│   │                 if tf.parent == relative:
+│   │                     if tf.name not in files_to_include:
+│   │                         files_to_include.append(tf.name)
+│   │ 
+│   │             files_to_include = sorted(files_to_include)
+│   │ 
+│   │             if not files_to_include:
+│   │                 continue
+│   │ 
+│   │             doc_file.write(f"📁 {rel_str}\n")
+│   │             doc_file.write("│\n")
+│   │             total_files += len(files_to_include)
+│   │ 
+│   │             for file_name in files_to_include:
+│   │                 file_path = Path(root) / file_name
+│   │                 doc_file.write(f"├── 📄 {file_name}\n")
+│   │ 
+│   │                 if is_text_file(file_path):
+│   │                     content = get_file_content(file_path)
+│   │                     doc_file.write("│   ┌─── CONTEÚDO ───\n")
+│   │                     lines = content.split('\n')
+│   │                     for i, line in enumerate(lines):
+│   │                         if i < 500:
+│   │                             doc_file.write(f"│   │ {line}\n")
+│   │                         else:
+│   │                             doc_file.write("│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]\n")
+│   │                             break
+│   │                     doc_file.write("│   └────────────────\n")
+│   │                 else:
+│   │                     doc_file.write("│   [Arquivo binário - conteúdo não exibido]\n")
+│   │                 doc_file.write("│\n")
+│   │ 
+│   │             doc_file.write("\n" + "-" * 50 + "\n\n")
+│   │ 
+│   │         # ---------------------------------------------------------
+│   │         # ESTATÍSTICAS
+│   │         # ---------------------------------------------------------
+│   │         total_folders = len(folders)
+│   │ 
+│   │         doc_file.write("=" * 80 + "\n")
+│   │         doc_file.write("ESTATÍSTICAS DO PROJETO\n")
+│   │         doc_file.write("-" * 30 + "\n")
+│   │         doc_file.write(f"Total de pastas processadas: {total_folders}\n")
+│   │         doc_file.write(f"Total de arquivos encontrados: {total_files}\n")
+│   │         doc_file.write(f"Arquivo de documentação: {output_file}\n")
+│   │         doc_file.write("=" * 80 + "\n")
+│   │ 
+│   │     return output_file
+│   │ 
+│   │ 
+│   │ # ---------------------------------------------------------------
+│   │ # EXECUÇÃO
+│   │ # ---------------------------------------------------------------
+│   │ if __name__ == "__main__":
+│   │     print("Iniciando geração da documentação do projeto…")
+│   │     print(f"Caminhos alvo selecionados: {TARGET_SUBFOLDERS}")
+│   │ 
+│   │     try:
+│   │         output_file = generate_project_documentation()
+│   │         print("Documentação gerada com sucesso!")
+│   │         print(f"Arquivo criado: {output_file}")
+│   │         print(f"Localização: {Path.cwd() / output_file}")
+│   │     except Exception as e:
+│   │         print(f"Erro ao gerar documentação: {str(e)}")
+│   │         print("Verifique se você tem permissões de escrita na pasta atual.")
+│   └────────────────
+│
+├── 📄 project_documentation_2026-01-26_17-12-40.txt
+│   ┌─── CONTEÚDO ───
+│   │ ================================================================================
+│   │ DOCUMENTAÇÃO DO PROJETO
+│   │ ================================================================================
+│   │ Projeto: program_analytics
+│   │ Pasta base: C:\Users\vanil\Documents\PROJETOS\program_analytics
+│   │ Caminhos alvo selecionados: ., src
+│   │ Data/Hora: 26/01/2026 às 17:12:40
+│   │ ================================================================================
+│   │ 
+│   │ ÍNDICE DE PASTAS
+│   │ ----------------------------------------
+│   │ 📁 Raiz (.)
+│   │ 📁 data
+│   │ 📁 data\projects
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\reports
+│   │ 📁 pages
+│   │ 📁 src
+│   │ 
+│   │ ================================================================================
+│   │ 
+│   │ ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ --------------------------------------------------
+│   │ 
+│   │ 📁 Raiz (.)
+│   │ │
+│   │ ├── 📄 Dockerfile
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ FROM python:3.11-slim
+│   │ │   │ WORKDIR /app
+│   │ │   │ COPY requirements.txt /app/requirements.txt
+│   │ │   │ RUN pip install --no-cache-dir -r requirements.txt
+│   │ │   │ COPY . /app
+│   │ │   │ EXPOSE 8501
+│   │ │   │ CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 README.md
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ # Ao Seu Lado • Análise Financeira (sem Excel)
+│   │ │   │ 
+│   │ │   │ App Streamlit para substituir o fluxo em Excel/PowerPivot:
+│   │ │   │ 
+│   │ │   │ - Upload de **Base de Beneficiários** + **Ficha Médica** (CSV ou XLSX)
+│   │ │   │ - **Mapeamento com confirmação** (o app sugere mesmo se os nomes mudarem)
+│   │ │   │ - Você pode **mapear vários identificadores** e escolher qual usar na etapa de Configuração
+│   │ │   │ - Cálculo: **Tempo de Programa**, **Grupos (G1..G4)**, **Momento Mês**, **Antes/Depois**
+│   │ │   │ - Resultados gerais e por grupos + filtros dinâmicos
+│   │ │   │ - **Outliers** com explicação (top custos, serviço, agrupamento, internamento)
+│   │ │   │ - Exportação em CSV
+│   │ │   │ 
+│   │ │   │ ## Rodar
+│   │ │   │ 
+│   │ │   │ ### Docker
+│   │ │   │ ```bash
+│   │ │   │ docker compose up --build
+│   │ │   │ ```
+│   │ │   │ Acesse http://localhost:8501
+│   │ │   │ 
+│   │ │   │ ### Local
+│   │ │   │ ```bash
+│   │ │   │ python -m venv .venv
+│   │ │   │ # Windows: .venv\Scripts\activate
+│   │ │   │ source .venv/bin/activate
+│   │ │   │ pip install -r requirements.txt
+│   │ │   │ streamlit run streamlit_app.py
+│   │ │   │ ```
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 docker-compose.yml
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ services:
+│   │ │   │   ao-seu-lado:
+│   │ │   │     build: .
+│   │ │   │     ports:
+│   │ │   │       - "8501:8501"
+│   │ │   │     volumes:
+│   │ │   │       - ./:/app
+│   │ │   │       - ./data:/app/data
+│   │ │   │     environment:
+│   │ │   │       - STREAMLIT_SERVER_PORT=8501
+│   │ │   │       - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 gerar_documentacao.py
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ #!/usr/bin/env python3
+│   │ │   │ # -*- coding: utf-8 -*-
+│   │ │   │ # comando para gerar o documento do projeto: python gerar_documentacao.py
+│   │ │   │ 
+│   │ │   │ """
+│   │ │   │ Gerador de Documentação de Projeto
+│   │ │   │ Gera um arquivo de texto com a estrutura completa do projeto,
+│   │ │   │ incluindo pastas, arquivos e conteúdo dos arquivos.
+│   │ │   │ Permite escolher apenas caminhos específicos, incluindo subpastas aninhadas
+│   │ │   │ como "src/components".
+│   │ │   │ """
+│   │ │   │ 
+│   │ │   │ import os
+│   │ │   │ import datetime
+│   │ │   │ from pathlib import Path
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ # CONFIGURAÇÃO: Informe os caminhos que deseja documentar
+│   │ │   │ # Exemplo: ["src"] ou ["src", "backend"]
+│   │ │   │ # Para subpastas aninhadas, use: ["src/components"]
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ TARGET_SUBFOLDERS = [".", "src"]  # Configure o caminho desejado aqui
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def should_ignore_path(path_name):
+│   │ │   │     """
+│   │ │   │     Define quais pastas e arquivos devem ser ignorados
+│   │ │   │     """
+│   │ │   │     ignore_patterns = {
+│   │ │   │         'venv', 'env', '.venv', '.env',
+│   │ │   │         'node_modules', 'vendor', 'packages',
+│   │ │   │         '__pycache__', '.pytest_cache', '.mypy_cache',
+│   │ │   │         'build', 'dist', '.build', '.dist',
+│   │ │   │         'target', 'bin', 'obj', '.gitignore',
+│   │ │   │         '.git', '.svn', '.hg', '.bzr',
+│   │ │   │         '.vscode', '.idea', '.vs', '.eclipse',
+│   │ │   │         'logs', 'log', '.logs', 'temp', 'tmp', '.tmp',
+│   │ │   │         '.next', '.nuxt', '.output', 'coverage',
+│   │ │   │         '.nyc_output', '.sass-cache'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     ignore_files = {
+│   │ │   │         '.gitignore', '.dockerignore', '.env.example',
+│   │ │   │         'package-lock.json', 'yarn.lock', 'composer.lock',
+│   │ │   │         '.DS_Store', 'Thumbs.db', 'desktop.ini'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     return path_name.lower() in ignore_patterns or path_name in ignore_files
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def is_text_file(file_path):
+│   │ │   │     """
+│   │ │   │     Verifica se o arquivo é de texto e deve ter seu conteúdo incluído
+│   │ │   │     """
+│   │ │   │     text_extensions = {
+│   │ │   │         '.py', '.js', '.ts', '.jsx', '.tsx', '.html', '.htm', '.css', '.scss', '.sass',
+│   │ │   │         '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
+│   │ │   │         '.txt', '.md', '.rst', '.log', '.csv', '.sql', '.sh', '.bat', '.ps1',
+│   │ │   │         '.php', '.rb', '.go', '.java', '.c', '.cpp', '.h', '.hpp',
+│   │ │   │         '.r', '.ipynb', '.dockerfile', '.makefile', '.gitignore',
+│   │ │   │         '.env', '.example', '.template', '.sample'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     file_extension = Path(file_path).suffix.lower()
+│   │ │   │     file_name = Path(file_path).name.lower()
+│   │ │   │ 
+│   │ │   │     if file_extension in text_extensions:
+│   │ │   │         return True
+│   │ │   │ 
+│   │ │   │     no_extension_text_files = {
+│   │ │   │         'readme', 'license', 'changelog', 'dockerfile',
+│   │ │   │         'makefile', 'requirements', 'pipfile'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     if file_extension == '' and file_name in no_extension_text_files:
+│   │ │   │         return True
+│   │ │   │ 
+│   │ │   │     return False
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def get_file_content(file_path):
+│   │ │   │     """
+│   │ │   │     Lê o conteúdo do arquivo de forma segura
+│   │ │   │     """
+│   │ │   │     try:
+│   │ │   │         with open(file_path, 'r', encoding='utf-8') as file:
+│   │ │   │             return file.read(524288)  # Limite a 0.5 MB por arquivo
+│   │ │   │     except UnicodeDecodeError:
+│   │ │   │         try:
+│   │ │   │             with open(file_path, 'r', encoding='latin-1') as file:
+│   │ │   │                 return file.read(524288)
+│   │ │   │         except:
+│   │ │   │             return "[ERRO: Não foi possível ler o arquivo com encoding alternativo]"
+│   │ │   │     except Exception as e:
+│   │ │   │         return f"[ERRO: {str(e)}]"
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # =========================================================================
+│   │ │   │ # FUNÇÃO DE FILTRAGEM CORRIGIDA (USANDO CAMINHOS RELATIVOS)
+│   │ │   │ # =========================================================================
+│   │ │   │ def is_path_in_targets(current_abs_path, root_abs_path, target_paths_objects):
+│   │ │   │     """
+│   │ │   │     Verifica se o caminho atual deve ser incluído.
+│   │ │   │     - current_abs_path: Path absoluto do item atual
+│   │ │   │     - root_abs_path: Path absoluto da raiz do projeto
+│   │ │   │     - target_paths_objects: lista de Path RELATIVOS (ex: Path('src/components'))
+│   │ │   │     """
+│   │ │   │     try:
+│   │ │   │         rel_path = current_abs_path.relative_to(root_abs_path)
+│   │ │   │     except ValueError:
+│   │ │   │         return False  # Fora da raiz do projeto
+│   │ │   │ 
+│   │ │   │     for target in target_paths_objects:
+│   │ │   │         # Caso 1: Caminho atual é o alvo ou está dentro dele
+│   │ │   │         if rel_path == target or rel_path.is_relative_to(target):
+│   │ │   │             return True
+│   │ │   │         # Caso 2: Caminho atual é pai do alvo (precisa descer no os.walk)
+│   │ │   │         if target.is_relative_to(rel_path):
+│   │ │   │             return True
+│   │ │   │     return False
+│   │ │   │ # =========================================================================
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def generate_project_documentation():
+│   │ │   │     """
+│   │ │   │     Gera a documentação completa do projeto, filtrando pelos caminhos alvo
+│   │ │   │     """
+│   │ │   │     current_dir = Path.cwd()
+│   │ │   │     timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+│   │ │   │     output_file = f"project_documentation_{timestamp}.txt"
+│   │ │   │ 
+│   │ │   │     # Usa caminhos RELATIVOS para os alvos
+│   │ │   │     target_paths_objects = [Path(p.strip()) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │ │   │     target_display = [p.strip().rstrip(os.sep) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │ │   │ 
+│   │ │   │     if not target_paths_objects:
+│   │ │   │         raise ValueError("Nenhum caminho alvo configurado em TARGET_SUBFOLDERS.")
+│   │ │   │ 
+│   │ │   │     with open(output_file, 'w', encoding='utf-8') as doc_file:
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write("DOCUMENTAÇÃO DO PROJETO\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write(f"Projeto: {current_dir.name}\n")
+│   │ │   │         doc_file.write(f"Pasta base: {current_dir}\n")
+│   │ │   │         doc_file.write(f"Caminhos alvo selecionados: {', '.join(target_display) or 'Nenhum'}\n")
+│   │ │   │         doc_file.write(f"Data/Hora: {datetime.datetime.now().strftime('%d/%m/%Y às %H:%M:%S')}\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ÍNDICE DE PASTAS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         doc_file.write("ÍNDICE DE PASTAS\n")
+│   │ │   │         doc_file.write("-" * 40 + "\n")
+│   │ │   │ 
+│   │ │   │         folders = []
+│   │ │   │         for root, dirs, files in os.walk(current_dir):
+│   │ │   │             current_path = Path(root)
+│   │ │   │ 
+│   │ │   │             # Remove pastas ignoradas
+│   │ │   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ │   │ 
+│   │ │   │             # Filtra apenas caminhos relevantes
+│   │ │   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │ │   │                 dirs[:] = []  # Não desce em subpastas irrelevantes
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             relative = current_path.relative_to(current_dir)
+│   │ │   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │ │   │             folders.append(rel_str)
+│   │ │   │             doc_file.write(f"📁 {rel_str}\n")
+│   │ │   │ 
+│   │ │   │         doc_file.write("\n" + "=" * 80 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         doc_file.write("ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS\n")
+│   │ │   │         doc_file.write("-" * 50 + "\n\n")
+│   │ │   │ 
+│   │ │   │         total_files = 0
+│   │ │   │ 
+│   │ │   │         for root, dirs, files in os.walk(current_dir):
+│   │ │   │             current_path = Path(root)
+│   │ │   │ 
+│   │ │   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ │   │ 
+│   │ │   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │ │   │                 dirs[:] = []
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             relative = current_path.relative_to(current_dir)
+│   │ │   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │ │   │ 
+│   │ │   │             files = [f for f in files if not should_ignore_path(f)]
+│   │ │   │             # Separar targets em pastas e arquivos
+│   │ │   │             target_folders = [t for t in target_paths_objects if not t.suffix]
+│   │ │   │             target_files = [t for t in target_paths_objects if t.suffix]
+│   │ │   │ 
+│   │ │   │             # Determinar se deve listar todos os arquivos nesta pasta (apenas se for target ou subpasta)
+│   │ │   │             should_list_all = any(relative == tf or relative.is_relative_to(tf) for tf in target_folders)
+│   │ │   │ 
+│   │ │   │             files_to_include = sorted(files) if should_list_all else []
+│   │ │   │ 
+│   │ │   │             # Adicionar arquivos alvo específicos nesta pasta
+│   │ │   │             for tf in target_files:
+│   │ │   │                 if tf.parent == relative:
+│   │ │   │                     if tf.name not in files_to_include:
+│   │ │   │                         files_to_include.append(tf.name)
+│   │ │   │ 
+│   │ │   │             files_to_include = sorted(files_to_include)
+│   │ │   │ 
+│   │ │   │             if not files_to_include:
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             doc_file.write(f"📁 {rel_str}\n")
+│   │ │   │             doc_file.write("│\n")
+│   │ │   │             total_files += len(files_to_include)
+│   │ │   │ 
+│   │ │   │             for file_name in files_to_include:
+│   │ │   │                 file_path = Path(root) / file_name
+│   │ │   │                 doc_file.write(f"├── 📄 {file_name}\n")
+│   │ │   │ 
+│   │ │   │                 if is_text_file(file_path):
+│   │ │   │                     content = get_file_content(file_path)
+│   │ │   │                     doc_file.write("│   ┌─── CONTEÚDO ───\n")
+│   │ │   │                     lines = content.split('\n')
+│   │ │   │                     for i, line in enumerate(lines):
+│   │ │   │                         if i < 500:
+│   │ │   │                             doc_file.write(f"│   │ {line}\n")
+│   │ │   │                         else:
+│   │ │   │                             doc_file.write("│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]\n")
+│   │ │   │                             break
+│   │ │   │                     doc_file.write("│   └────────────────\n")
+│   │ │   │                 else:
+│   │ │   │                     doc_file.write("│   [Arquivo binário - conteúdo não exibido]\n")
+│   │ │   │                 doc_file.write("│\n")
+│   │ │   │ 
+│   │ │   │             doc_file.write("\n" + "-" * 50 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ESTATÍSTICAS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         total_folders = len(folders)
+│   │ │   │ 
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write("ESTATÍSTICAS DO PROJETO\n")
+│   │ │   │         doc_file.write("-" * 30 + "\n")
+│   │ │   │         doc_file.write(f"Total de pastas processadas: {total_folders}\n")
+│   │ │   │         doc_file.write(f"Total de arquivos encontrados: {total_files}\n")
+│   │ │   │         doc_file.write(f"Arquivo de documentação: {output_file}\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │ 
+│   │ │   │     return output_file
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ # EXECUÇÃO
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ if __name__ == "__main__":
+│   │ │   │     print("Iniciando geração da documentação do projeto…")
+│   │ │   │     print(f"Caminhos alvo selecionados: {TARGET_SUBFOLDERS}")
+│   │ │   │ 
+│   │ │   │     try:
+│   │ │   │         output_file = generate_project_documentation()
+│   │ │   │         print("Documentação gerada com sucesso!")
+│   │ │   │         print(f"Arquivo criado: {output_file}")
+│   │ │   │         print(f"Localização: {Path.cwd() / output_file}")
+│   │ │   │     except Exception as e:
+│   │ │   │         print(f"Erro ao gerar documentação: {str(e)}")
+│   │ │   │         print("Verifique se você tem permissões de escrita na pasta atual.")
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 project_documentation_2026-01-26_17-12-40.txt
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ ================================================================================
+│   │ │   │ DOCUMENTAÇÃO DO PROJETO
+│   │ │   │ ================================================================================
+│   │ │   │ Projeto: program_analytics
+│   │ │   │ Pasta base: C:\Users\vanil\Documents\PROJETOS\program_analytics
+│   │ │   │ Caminhos alvo selecionados: ., src
+│   │ │   │ Data/Hora: 26/01/2026 às 17:12:40
+│   │ │   │ ================================================================================
+│   │ │   │ 
+│   │ │   │ ÍNDICE DE PASTAS
+│   │ │   │ ----------------------------------------
+│   │ │   │ 📁 Raiz (.)
+│   │ │   │ 📁 data
+│   │ │   │ 📁 data\projects
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\reports
+│   │ │   │ 📁 pages
+│   │ │   │ 📁 src
+│   │ │   │ 
+│   │ │   │ ================================================================================
+│   │ │   │ 
+│   │ │   │ ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ │   │ --------------------------------------------------
+│   │ │   │ 
+│   │ │   │ 📁 Raiz (.)
+│   │ │   │ │
+│   │ │   │ ├── 📄 Dockerfile
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ FROM python:3.11-slim
+│   │ │   │ │   │ WORKDIR /app
+│   │ │   │ │   │ COPY requirements.txt /app/requirements.txt
+│   │ │   │ │   │ RUN pip install --no-cache-dir -r requirements.txt
+│   │ │   │ │   │ COPY . /app
+│   │ │   │ │   │ EXPOSE 8501
+│   │ │   │ │   │ CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 README.md
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ # Ao Seu Lado • Análise Financeira (sem Excel)
+│   │ │   │ │   │ 
+│   │ │   │ │   │ App Streamlit para substituir o fluxo em Excel/PowerPivot:
+│   │ │   │ │   │ 
+│   │ │   │ │   │ - Upload de **Base de Beneficiários** + **Ficha Médica** (CSV ou XLSX)
+│   │ │   │ │   │ - **Mapeamento com confirmação** (o app sugere mesmo se os nomes mudarem)
+│   │ │   │ │   │ - Você pode **mapear vários identificadores** e escolher qual usar na etapa de Configuração
+│   │ │   │ │   │ - Cálculo: **Tempo de Programa**, **Grupos (G1..G4)**, **Momento Mês**, **Antes/Depois**
+│   │ │   │ │   │ - Resultados gerais e por grupos + filtros dinâmicos
+│   │ │   │ │   │ - **Outliers** com explicação (top custos, serviço, agrupamento, internamento)
+│   │ │   │ │   │ - Exportação em CSV
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ## Rodar
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ### Docker
+│   │ │   │ │   │ ```bash
+│   │ │   │ │   │ docker compose up --build
+│   │ │   │ │   │ ```
+│   │ │   │ │   │ Acesse http://localhost:8501
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ### Local
+│   │ │   │ │   │ ```bash
+│   │ │   │ │   │ python -m venv .venv
+│   │ │   │ │   │ # Windows: .venv\Scripts\activate
+│   │ │   │ │   │ source .venv/bin/activate
+│   │ │   │ │   │ pip install -r requirements.txt
+│   │ │   │ │   │ streamlit run streamlit_app.py
+│   │ │   │ │   │ ```
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 docker-compose.yml
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ services:
+│   │ │   │ │   │   ao-seu-lado:
+│   │ │   │ │   │     build: .
+│   │ │   │ │   │     ports:
+│   │ │   │ │   │       - "8501:8501"
+│   │ │   │ │   │     volumes:
+│   │ │   │ │   │       - ./:/app
+│   │ │   │ │   │       - ./data:/app/data
+│   │ │   │ │   │     environment:
+│   │ │   │ │   │       - STREAMLIT_SERVER_PORT=8501
+│   │ │   │ │   │       - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 gerar_documentacao.py
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ #!/usr/bin/env python3
+│   │ │   │ │   │ # -*- coding: utf-8 -*-
+│   │ │   │ │   │ # comando para gerar o documento do projeto: python gerar_documentacao.py
+│   │ │   │ │   │ 
+│   │ │   │ │   │ """
+│   │ │   │ │   │ Gerador de Documentação de Projeto
+│   │ │   │ │   │ Gera um arquivo de texto com a estrutura completa do projeto,
+│   │ │   │ │   │ incluindo pastas, arquivos e conteúdo dos arquivos.
+│   │ │   │ │   │ Permite escolher apenas caminhos específicos, incluindo subpastas aninhadas
+│   │ │   │ │   │ como "src/components".
+│   │ │   │ │   │ """
+│   │ │   │ │   │ 
+│   │ │   │ │   │ import os
+│   │ │   │ │   │ import datetime
+│   │ │   │ │   │ from pathlib import Path
+│   │ │   │ │   │ 
+│   │ │   │ │   │ 
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ # CONFIGURAÇÃO: Informe os caminhos que deseja documentar
+│   │ │   │ │   │ # Exemplo: ["src"] ou ["src", "backend"]
+│   │ │   │ │   │ # Para subpastas aninhadas, use: ["src/components"]
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ TARGET_SUBFOLDERS = [".", "src"]  # Configure o caminho desejado aqui
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ 
+│   │ │   │ │   │ 
+│   │ │   │ │   │ def should_ignore_path(path_name):
+│   │ │   │ │   │     """
+│   │ │   │ │   │     Define quais pastas e arquivos devem ser ignorados
+│   │ │   │ │   │     """
+│   │ │   │ │   │     ignore_patterns = {
+│   │ │   │ │   │         'venv', 'env', '.venv', '.env',
+│   │ │   │ │   │         'node_modules', 'vendor', 'packages',
+│   │ │   │ │   │         '__pycache__', '.pytest_cache', '.mypy_cache',
+│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]
+│   └────────────────
+│
+├── 📄 project_documentation_2026-01-27_14-54-06.txt
+│   ┌─── CONTEÚDO ───
+│   │ ================================================================================
+│   │ DOCUMENTAÇÃO DO PROJETO
+│   │ ================================================================================
+│   │ Projeto: program_analytics
+│   │ Pasta base: C:\Users\vanil\Documents\PROJETOS\program_analytics
+│   │ Caminhos alvo selecionados: ., src
+│   │ Data/Hora: 27/01/2026 às 14:54:06
+│   │ ================================================================================
+│   │ 
+│   │ ÍNDICE DE PASTAS
+│   │ ----------------------------------------
+│   │ 📁 Raiz (.)
+│   │ 📁 data
+│   │ 📁 data\projects
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit\cases
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit\cases\20260127_123726_66747996968
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+│   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\reports
+│   │ 📁 pages
+│   │ 📁 src
+│   │ 
+│   │ ================================================================================
+│   │ 
+│   │ ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ --------------------------------------------------
+│   │ 
+│   │ 📁 Raiz (.)
+│   │ │
+│   │ ├── 📄 Dockerfile
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ FROM python:3.11-slim
+│   │ │   │ WORKDIR /app
+│   │ │   │ COPY requirements.txt /app/requirements.txt
+│   │ │   │ RUN pip install --no-cache-dir -r requirements.txt
+│   │ │   │ COPY . /app
+│   │ │   │ EXPOSE 8501
+│   │ │   │ CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 README.md
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ # Ao Seu Lado • Análise Financeira (sem Excel)
+│   │ │   │ 
+│   │ │   │ App Streamlit para substituir o fluxo em Excel/PowerPivot:
+│   │ │   │ 
+│   │ │   │ - Upload de **Base de Beneficiários** + **Ficha Médica** (CSV ou XLSX)
+│   │ │   │ - **Mapeamento com confirmação** (o app sugere mesmo se os nomes mudarem)
+│   │ │   │ - Você pode **mapear vários identificadores** e escolher qual usar na etapa de Configuração
+│   │ │   │ - Cálculo: **Tempo de Programa**, **Grupos (G1..G4)**, **Momento Mês**, **Antes/Depois**
+│   │ │   │ - Resultados gerais e por grupos + filtros dinâmicos
+│   │ │   │ - **Outliers** com explicação (top custos, serviço, agrupamento, internamento)
+│   │ │   │ - Exportação em CSV
+│   │ │   │ 
+│   │ │   │ ## Rodar
+│   │ │   │ 
+│   │ │   │ ### Docker
+│   │ │   │ ```bash
+│   │ │   │ docker compose up --build
+│   │ │   │ ```
+│   │ │   │ Acesse http://localhost:8501
+│   │ │   │ 
+│   │ │   │ ### Local
+│   │ │   │ ```bash
+│   │ │   │ python -m venv .venv
+│   │ │   │ # Windows: .venv\Scripts\activate
+│   │ │   │ source .venv/bin/activate
+│   │ │   │ pip install -r requirements.txt
+│   │ │   │ streamlit run streamlit_app.py
+│   │ │   │ ```
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 docker-compose.yml
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ services:
+│   │ │   │   ao-seu-lado:
+│   │ │   │     build: .
+│   │ │   │     ports:
+│   │ │   │       - "8501:8501"
+│   │ │   │     volumes:
+│   │ │   │       - ./:/app
+│   │ │   │       - ./data:/app/data
+│   │ │   │     environment:
+│   │ │   │       - STREAMLIT_SERVER_PORT=8501
+│   │ │   │       - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+│   │ │   │ 
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 gerar_documentacao.py
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ #!/usr/bin/env python3
+│   │ │   │ # -*- coding: utf-8 -*-
+│   │ │   │ # comando para gerar o documento do projeto: python gerar_documentacao.py
+│   │ │   │ 
+│   │ │   │ """
+│   │ │   │ Gerador de Documentação de Projeto
+│   │ │   │ Gera um arquivo de texto com a estrutura completa do projeto,
+│   │ │   │ incluindo pastas, arquivos e conteúdo dos arquivos.
+│   │ │   │ Permite escolher apenas caminhos específicos, incluindo subpastas aninhadas
+│   │ │   │ como "src/components".
+│   │ │   │ """
+│   │ │   │ 
+│   │ │   │ import os
+│   │ │   │ import datetime
+│   │ │   │ from pathlib import Path
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ # CONFIGURAÇÃO: Informe os caminhos que deseja documentar
+│   │ │   │ # Exemplo: ["src"] ou ["src", "backend"]
+│   │ │   │ # Para subpastas aninhadas, use: ["src/components"]
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ TARGET_SUBFOLDERS = [".", "src"]  # Configure o caminho desejado aqui
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def should_ignore_path(path_name):
+│   │ │   │     """
+│   │ │   │     Define quais pastas e arquivos devem ser ignorados
+│   │ │   │     """
+│   │ │   │     ignore_patterns = {
+│   │ │   │         'venv', 'env', '.venv', '.env',
+│   │ │   │         'node_modules', 'vendor', 'packages',
+│   │ │   │         '__pycache__', '.pytest_cache', '.mypy_cache',
+│   │ │   │         'build', 'dist', '.build', '.dist',
+│   │ │   │         'target', 'bin', 'obj', '.gitignore',
+│   │ │   │         '.git', '.svn', '.hg', '.bzr',
+│   │ │   │         '.vscode', '.idea', '.vs', '.eclipse',
+│   │ │   │         'logs', 'log', '.logs', 'temp', 'tmp', '.tmp',
+│   │ │   │         '.next', '.nuxt', '.output', 'coverage',
+│   │ │   │         '.nyc_output', '.sass-cache'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     ignore_files = {
+│   │ │   │         '.gitignore', '.dockerignore', '.env.example',
+│   │ │   │         'package-lock.json', 'yarn.lock', 'composer.lock',
+│   │ │   │         '.DS_Store', 'Thumbs.db', 'desktop.ini'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     return path_name.lower() in ignore_patterns or path_name in ignore_files
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def is_text_file(file_path):
+│   │ │   │     """
+│   │ │   │     Verifica se o arquivo é de texto e deve ter seu conteúdo incluído
+│   │ │   │     """
+│   │ │   │     text_extensions = {
+│   │ │   │         '.py', '.js', '.ts', '.jsx', '.tsx', '.html', '.htm', '.css', '.scss', '.sass',
+│   │ │   │         '.json', '.xml', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
+│   │ │   │         '.txt', '.md', '.rst', '.log', '.csv', '.sql', '.sh', '.bat', '.ps1',
+│   │ │   │         '.php', '.rb', '.go', '.java', '.c', '.cpp', '.h', '.hpp',
+│   │ │   │         '.r', '.ipynb', '.dockerfile', '.makefile', '.gitignore',
+│   │ │   │         '.env', '.example', '.template', '.sample'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     file_extension = Path(file_path).suffix.lower()
+│   │ │   │     file_name = Path(file_path).name.lower()
+│   │ │   │ 
+│   │ │   │     if file_extension in text_extensions:
+│   │ │   │         return True
+│   │ │   │ 
+│   │ │   │     no_extension_text_files = {
+│   │ │   │         'readme', 'license', 'changelog', 'dockerfile',
+│   │ │   │         'makefile', 'requirements', 'pipfile'
+│   │ │   │     }
+│   │ │   │ 
+│   │ │   │     if file_extension == '' and file_name in no_extension_text_files:
+│   │ │   │         return True
+│   │ │   │ 
+│   │ │   │     return False
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def get_file_content(file_path):
+│   │ │   │     """
+│   │ │   │     Lê o conteúdo do arquivo de forma segura
+│   │ │   │     """
+│   │ │   │     try:
+│   │ │   │         with open(file_path, 'r', encoding='utf-8') as file:
+│   │ │   │             return file.read(524288)  # Limite a 0.5 MB por arquivo
+│   │ │   │     except UnicodeDecodeError:
+│   │ │   │         try:
+│   │ │   │             with open(file_path, 'r', encoding='latin-1') as file:
+│   │ │   │                 return file.read(524288)
+│   │ │   │         except:
+│   │ │   │             return "[ERRO: Não foi possível ler o arquivo com encoding alternativo]"
+│   │ │   │     except Exception as e:
+│   │ │   │         return f"[ERRO: {str(e)}]"
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # =========================================================================
+│   │ │   │ # FUNÇÃO DE FILTRAGEM CORRIGIDA (USANDO CAMINHOS RELATIVOS)
+│   │ │   │ # =========================================================================
+│   │ │   │ def is_path_in_targets(current_abs_path, root_abs_path, target_paths_objects):
+│   │ │   │     """
+│   │ │   │     Verifica se o caminho atual deve ser incluído.
+│   │ │   │     - current_abs_path: Path absoluto do item atual
+│   │ │   │     - root_abs_path: Path absoluto da raiz do projeto
+│   │ │   │     - target_paths_objects: lista de Path RELATIVOS (ex: Path('src/components'))
+│   │ │   │     """
+│   │ │   │     try:
+│   │ │   │         rel_path = current_abs_path.relative_to(root_abs_path)
+│   │ │   │     except ValueError:
+│   │ │   │         return False  # Fora da raiz do projeto
+│   │ │   │ 
+│   │ │   │     for target in target_paths_objects:
+│   │ │   │         # Caso 1: Caminho atual é o alvo ou está dentro dele
+│   │ │   │         if rel_path == target or rel_path.is_relative_to(target):
+│   │ │   │             return True
+│   │ │   │         # Caso 2: Caminho atual é pai do alvo (precisa descer no os.walk)
+│   │ │   │         if target.is_relative_to(rel_path):
+│   │ │   │             return True
+│   │ │   │     return False
+│   │ │   │ # =========================================================================
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ def generate_project_documentation():
+│   │ │   │     """
+│   │ │   │     Gera a documentação completa do projeto, filtrando pelos caminhos alvo
+│   │ │   │     """
+│   │ │   │     current_dir = Path.cwd()
+│   │ │   │     timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+│   │ │   │     output_file = f"project_documentation_{timestamp}.txt"
+│   │ │   │ 
+│   │ │   │     # Usa caminhos RELATIVOS para os alvos
+│   │ │   │     target_paths_objects = [Path(p.strip()) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │ │   │     target_display = [p.strip().rstrip(os.sep) for p in TARGET_SUBFOLDERS if p.strip()]
+│   │ │   │ 
+│   │ │   │     if not target_paths_objects:
+│   │ │   │         raise ValueError("Nenhum caminho alvo configurado em TARGET_SUBFOLDERS.")
+│   │ │   │ 
+│   │ │   │     with open(output_file, 'w', encoding='utf-8') as doc_file:
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write("DOCUMENTAÇÃO DO PROJETO\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write(f"Projeto: {current_dir.name}\n")
+│   │ │   │         doc_file.write(f"Pasta base: {current_dir}\n")
+│   │ │   │         doc_file.write(f"Caminhos alvo selecionados: {', '.join(target_display) or 'Nenhum'}\n")
+│   │ │   │         doc_file.write(f"Data/Hora: {datetime.datetime.now().strftime('%d/%m/%Y às %H:%M:%S')}\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ÍNDICE DE PASTAS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         doc_file.write("ÍNDICE DE PASTAS\n")
+│   │ │   │         doc_file.write("-" * 40 + "\n")
+│   │ │   │ 
+│   │ │   │         folders = []
+│   │ │   │         for root, dirs, files in os.walk(current_dir):
+│   │ │   │             current_path = Path(root)
+│   │ │   │ 
+│   │ │   │             # Remove pastas ignoradas
+│   │ │   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ │   │ 
+│   │ │   │             # Filtra apenas caminhos relevantes
+│   │ │   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │ │   │                 dirs[:] = []  # Não desce em subpastas irrelevantes
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             relative = current_path.relative_to(current_dir)
+│   │ │   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │ │   │             folders.append(rel_str)
+│   │ │   │             doc_file.write(f"📁 {rel_str}\n")
+│   │ │   │ 
+│   │ │   │         doc_file.write("\n" + "=" * 80 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         doc_file.write("ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS\n")
+│   │ │   │         doc_file.write("-" * 50 + "\n\n")
+│   │ │   │ 
+│   │ │   │         total_files = 0
+│   │ │   │ 
+│   │ │   │         for root, dirs, files in os.walk(current_dir):
+│   │ │   │             current_path = Path(root)
+│   │ │   │ 
+│   │ │   │             dirs[:] = [d for d in dirs if not should_ignore_path(d)]
+│   │ │   │ 
+│   │ │   │             if not is_path_in_targets(current_path, current_dir, target_paths_objects):
+│   │ │   │                 dirs[:] = []
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             relative = current_path.relative_to(current_dir)
+│   │ │   │             rel_str = "Raiz (.)" if relative == Path(".") else str(relative)
+│   │ │   │ 
+│   │ │   │             files = [f for f in files if not should_ignore_path(f)]
+│   │ │   │             # Separar targets em pastas e arquivos
+│   │ │   │             target_folders = [t for t in target_paths_objects if not t.suffix]
+│   │ │   │             target_files = [t for t in target_paths_objects if t.suffix]
+│   │ │   │ 
+│   │ │   │             # Determinar se deve listar todos os arquivos nesta pasta (apenas se for target ou subpasta)
+│   │ │   │             should_list_all = any(relative == tf or relative.is_relative_to(tf) for tf in target_folders)
+│   │ │   │ 
+│   │ │   │             files_to_include = sorted(files) if should_list_all else []
+│   │ │   │ 
+│   │ │   │             # Adicionar arquivos alvo específicos nesta pasta
+│   │ │   │             for tf in target_files:
+│   │ │   │                 if tf.parent == relative:
+│   │ │   │                     if tf.name not in files_to_include:
+│   │ │   │                         files_to_include.append(tf.name)
+│   │ │   │ 
+│   │ │   │             files_to_include = sorted(files_to_include)
+│   │ │   │ 
+│   │ │   │             if not files_to_include:
+│   │ │   │                 continue
+│   │ │   │ 
+│   │ │   │             doc_file.write(f"📁 {rel_str}\n")
+│   │ │   │             doc_file.write("│\n")
+│   │ │   │             total_files += len(files_to_include)
+│   │ │   │ 
+│   │ │   │             for file_name in files_to_include:
+│   │ │   │                 file_path = Path(root) / file_name
+│   │ │   │                 doc_file.write(f"├── 📄 {file_name}\n")
+│   │ │   │ 
+│   │ │   │                 if is_text_file(file_path):
+│   │ │   │                     content = get_file_content(file_path)
+│   │ │   │                     doc_file.write("│   ┌─── CONTEÚDO ───\n")
+│   │ │   │                     lines = content.split('\n')
+│   │ │   │                     for i, line in enumerate(lines):
+│   │ │   │                         if i < 500:
+│   │ │   │                             doc_file.write(f"│   │ {line}\n")
+│   │ │   │                         else:
+│   │ │   │                             doc_file.write("│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]\n")
+│   │ │   │                             break
+│   │ │   │                     doc_file.write("│   └────────────────\n")
+│   │ │   │                 else:
+│   │ │   │                     doc_file.write("│   [Arquivo binário - conteúdo não exibido]\n")
+│   │ │   │                 doc_file.write("│\n")
+│   │ │   │ 
+│   │ │   │             doc_file.write("\n" + "-" * 50 + "\n\n")
+│   │ │   │ 
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         # ESTATÍSTICAS
+│   │ │   │         # ---------------------------------------------------------
+│   │ │   │         total_folders = len(folders)
+│   │ │   │ 
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │         doc_file.write("ESTATÍSTICAS DO PROJETO\n")
+│   │ │   │         doc_file.write("-" * 30 + "\n")
+│   │ │   │         doc_file.write(f"Total de pastas processadas: {total_folders}\n")
+│   │ │   │         doc_file.write(f"Total de arquivos encontrados: {total_files}\n")
+│   │ │   │         doc_file.write(f"Arquivo de documentação: {output_file}\n")
+│   │ │   │         doc_file.write("=" * 80 + "\n")
+│   │ │   │ 
+│   │ │   │     return output_file
+│   │ │   │ 
+│   │ │   │ 
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ # EXECUÇÃO
+│   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ if __name__ == "__main__":
+│   │ │   │     print("Iniciando geração da documentação do projeto…")
+│   │ │   │     print(f"Caminhos alvo selecionados: {TARGET_SUBFOLDERS}")
+│   │ │   │ 
+│   │ │   │     try:
+│   │ │   │         output_file = generate_project_documentation()
+│   │ │   │         print("Documentação gerada com sucesso!")
+│   │ │   │         print(f"Arquivo criado: {output_file}")
+│   │ │   │         print(f"Localização: {Path.cwd() / output_file}")
+│   │ │   │     except Exception as e:
+│   │ │   │         print(f"Erro ao gerar documentação: {str(e)}")
+│   │ │   │         print("Verifique se você tem permissões de escrita na pasta atual.")
+│   │ │   └────────────────
+│   │ │
+│   │ ├── 📄 project_documentation_2026-01-26_17-12-40.txt
+│   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ ================================================================================
+│   │ │   │ DOCUMENTAÇÃO DO PROJETO
+│   │ │   │ ================================================================================
+│   │ │   │ Projeto: program_analytics
+│   │ │   │ Pasta base: C:\Users\vanil\Documents\PROJETOS\program_analytics
+│   │ │   │ Caminhos alvo selecionados: ., src
+│   │ │   │ Data/Hora: 26/01/2026 às 17:12:40
+│   │ │   │ ================================================================================
+│   │ │   │ 
+│   │ │   │ ÍNDICE DE PASTAS
+│   │ │   │ ----------------------------------------
+│   │ │   │ 📁 Raiz (.)
+│   │ │   │ 📁 data
+│   │ │   │ 📁 data\projects
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+│   │ │   │ 📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\reports
+│   │ │   │ 📁 pages
+│   │ │   │ 📁 src
+│   │ │   │ 
+│   │ │   │ ================================================================================
+│   │ │   │ 
+│   │ │   │ ESTRUTURA DETALHADA E CONTEÚDO DOS ARQUIVOS
+│   │ │   │ --------------------------------------------------
+│   │ │   │ 
+│   │ │   │ 📁 Raiz (.)
+│   │ │   │ │
+│   │ │   │ ├── 📄 Dockerfile
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ FROM python:3.11-slim
+│   │ │   │ │   │ WORKDIR /app
+│   │ │   │ │   │ COPY requirements.txt /app/requirements.txt
+│   │ │   │ │   │ RUN pip install --no-cache-dir -r requirements.txt
+│   │ │   │ │   │ COPY . /app
+│   │ │   │ │   │ EXPOSE 8501
+│   │ │   │ │   │ CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 README.md
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ # Ao Seu Lado • Análise Financeira (sem Excel)
+│   │ │   │ │   │ 
+│   │ │   │ │   │ App Streamlit para substituir o fluxo em Excel/PowerPivot:
+│   │ │   │ │   │ 
+│   │ │   │ │   │ - Upload de **Base de Beneficiários** + **Ficha Médica** (CSV ou XLSX)
+│   │ │   │ │   │ - **Mapeamento com confirmação** (o app sugere mesmo se os nomes mudarem)
+│   │ │   │ │   │ - Você pode **mapear vários identificadores** e escolher qual usar na etapa de Configuração
+│   │ │   │ │   │ - Cálculo: **Tempo de Programa**, **Grupos (G1..G4)**, **Momento Mês**, **Antes/Depois**
+│   │ │   │ │   │ - Resultados gerais e por grupos + filtros dinâmicos
+│   │ │   │ │   │ - **Outliers** com explicação (top custos, serviço, agrupamento, internamento)
+│   │ │   │ │   │ - Exportação em CSV
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ## Rodar
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ### Docker
+│   │ │   │ │   │ ```bash
+│   │ │   │ │   │ docker compose up --build
+│   │ │   │ │   │ ```
+│   │ │   │ │   │ Acesse http://localhost:8501
+│   │ │   │ │   │ 
+│   │ │   │ │   │ ### Local
+│   │ │   │ │   │ ```bash
+│   │ │   │ │   │ python -m venv .venv
+│   │ │   │ │   │ # Windows: .venv\Scripts\activate
+│   │ │   │ │   │ source .venv/bin/activate
+│   │ │   │ │   │ pip install -r requirements.txt
+│   │ │   │ │   │ streamlit run streamlit_app.py
+│   │ │   │ │   │ ```
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 docker-compose.yml
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ services:
+│   │ │   │ │   │   ao-seu-lado:
+│   │ │   │ │   │     build: .
+│   │ │   │ │   │     ports:
+│   │ │   │ │   │       - "8501:8501"
+│   │ │   │ │   │     volumes:
+│   │ │   │ │   │       - ./:/app
+│   │ │   │ │   │       - ./data:/app/data
+│   │ │   │ │   │     environment:
+│   │ │   │ │   │       - STREAMLIT_SERVER_PORT=8501
+│   │ │   │ │   │       - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+│   │ │   │ │   │ 
+│   │ │   │ │   └────────────────
+│   │ │   │ │
+│   │ │   │ ├── 📄 gerar_documentacao.py
+│   │ │   │ │   ┌─── CONTEÚDO ───
+│   │ │   │ │   │ #!/usr/bin/env python3
+│   │ │   │ │   │ # -*- coding: utf-8 -*-
+│   │ │   │ │   │ # comando para gerar o documento do projeto: python gerar_documentacao.py
+│   │ │   │ │   │ 
+│   │ │   │ │   │ """
+│   │ │   │ │   │ Gerador de Documentação de Projeto
+│   │ │   │ │   │ Gera um arquivo de texto com a estrutura completa do projeto,
+│   │ │   │ │   │ incluindo pastas, arquivos e conteúdo dos arquivos.
+│   │ │   │ │   │ Permite escolher apenas caminhos específicos, incluindo subpastas aninhadas
+│   │ │   │ │   │ como "src/components".
+│   │ │   │ │   │ """
+│   │ │   │ │   │ 
+│   │ │   │ │   │ import os
+│   │ │   │ │   │ import datetime
+│   │ │   │ │   │ from pathlib import Path
+│   │ │   │ │   │ 
+│   │ │   │ │   │ 
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ # CONFIGURAÇÃO: Informe os caminhos que deseja documentar
+│   │ │   │ │   │ # Exemplo: ["src"] ou ["src", "backend"]
+│   │ │   │ │   │ # Para subpastas aninhadas, use: ["src/components"]
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ TARGET_SUBFOLDERS = [".", "src"]  # Configure o caminho desejado aqui
+│   │ │   │ │   │ # ---------------------------------------------------------------
+│   │ │   │ │   │ 
+│   │ │   │ │   │ 
+│   │ │   │ │   │ def should_ignore_path(path_name):
+│   │ │   │ │   │     """
+│   │ │   │ │   │     Define quais pastas e arquivos devem ser ignorados
+│   │ │   │ │   │     """
+│   │ │   │ │   │     ignore_patterns = {
+│   │ │   │ │   │         'venv', 'env', '.venv', '.env',
+│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]
+│   └────────────────
+│
+├── 📄 requirements.txt
+│   ┌─── CONTEÚDO ───
+│   │ streamlit==1.37.1
+│   │ pandas==2.2.3
+│   │ numpy==2.1.2
+│   │ python-dateutil==2.9.0.post0
+│   │ openpyxl==3.1.5
+│   │ rapidfuzz==3.9.7
+│   │ plotly==5.24.1
+│   │ pyarrow==17.0.0
+│   │ 
+│   └────────────────
+│
+├── 📄 streamlit_app.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.state import init_state
+│   │ 
+│   │ st.set_page_config(page_title="Ao Seu Lado • Análise Financeira", layout="wide")
+│   │ init_state()
+│   │ 
+│   │ st.title("Ao Seu Lado • Análise Financeira (sem Excel)")
+│   │ st.caption("Upload → Mapeamento → Configuração → Resultados → Grupos → Outliers → Exportar")
+│   │ st.info(
+│   │     "Comece em **Upload**.\n\n"
+│   │     "O app sugere mapeamento mesmo com nomes variáveis e permite mapear **vários identificadores** "
+│   │     "(CPF_U, Carteirinha, ID_USUARIO etc.) para você escolher a chave na Configuração."
+│   │ )
+│   │ 
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects
+│
+├── 📄 _current.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "project_id": "20260126_195304_Ao_Seu_Lado_Unimed_081",
+│   │   "round_id": "20260126_195321_Rodada_1",
+│   │   "updated_at": "2026-01-26T19:53:24"
+│   │ }
+│   └────────────────
+│
+├── 📄 index.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "projects": [
+│   │     {
+│   │       "project_id": "20260126_195304_Ao_Seu_Lado_Unimed_081",
+│   │       "name": "Ao Seu Lado • Unimed 081",
+│   │       "unimed": "81",
+│   │       "tags": [
+│   │         "ao_seu_lado",
+│   │         "financeiro"
+│   │       ],
+│   │       "description": "",
+│   │       "created_at": "2026-01-26T19:53:04",
+│   │       "updated_at": "2026-01-26T19:53:04"
+│   │     }
+│   │   ]
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081
+│
+├── 📄 project.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "project_id": "20260126_195304_Ao_Seu_Lado_Unimed_081",
+│   │   "name": "Ao Seu Lado • Unimed 081",
+│   │   "unimed": "81",
+│   │   "tags": [
+│   │     "ao_seu_lado",
+│   │     "financeiro"
+│   │   ],
+│   │   "description": "",
+│   │   "created_at": "2026-01-26T19:53:04",
+│   │   "updated_at": "2026-01-26T19:53:21"
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1
+│
+├── 📄 round.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "project_id": "20260126_195304_Ao_Seu_Lado_Unimed_081",
+│   │   "round_id": "20260126_195321_Rodada_1",
+│   │   "name": "Rodada 1",
+│   │   "competencia": "11/2025",
+│   │   "notes": "",
+│   │   "created_at": "2026-01-26T19:53:21",
+│   │   "updated_at": "2026-01-27T16:46:46",
+│   │   "copied_from": null
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\audit\cases\20260127_123726_66747996968
+│
+├── 📄 case.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "saved_at": "2026-01-27T12:37:26",
+│   │   "project_id": "20260126_195304_Ao_Seu_Lado_Unimed_081",
+│   │   "round_id": "20260126_195321_Rodada_1",
+│   │   "id": "66747996968",
+│   │   "nome": "ADEMAR MICARELLE",
+│   │   "grupo": "TP_14",
+│   │   "ativo_programa": "Ativo",
+│   │   "tp": 14,
+│   │   "modo_base": "Dentro do período (metodologia)",
+│   │   "counts": {
+│   │     "rows_user_total": 244,
+│   │     "rows_dentro_antes": 5,
+│   │     "rows_dentro_depois": 60,
+│   │     "rows_fora": 179,
+│   │     "rows_momento_zero": 0
+│   │   }
+│   │ }
+│   └────────────────
+│
+├── 📄 drivers_agrup_assistencial.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 drivers_agrup_estatistico.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 drivers_cid.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 drivers_servicos.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 resumo_dentro.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 timeline.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\config
+│
+├── 📄 filters.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "periodo_calc": "Dentro do período",
+│   │   "incluir_momento_zero": false,
+│   │   "momento_range": [
+│   │     -42,
+│   │     24
+│   │   ],
+│   │   "sel_grupos": [
+│   │     "TP_01",
+│   │     "TP_03",
+│   │     "TP_04",
+│   │     "TP_05",
+│   │     "TP_06",
+│   │     "TP_07",
+│   │     "TP_08",
+│   │     "TP_09",
+│   │     "TP_10",
+│   │     "TP_11",
+│   │     "TP_12",
+│   │     "TP_14",
+│   │     "TP_15",
+│   │     "TP_16",
+│   │     "TP_17",
+│   │     "TP_18",
+│   │     "TP_19",
+│   │     "TP_20",
+│   │     "TP_22"
+│   │   ],
+│   │   "sel_ativo": [
+│   │     "Ativo",
+│   │     "Inativo"
+│   │   ],
+│   │   "sel_anos": [
+│   │     "Inclusão em: 2024",
+│   │     "Inclusão em: 2025"
+│   │   ],
+│   │   "sel_agrup": [
+│   │     "1-ELETIVA",
+│   │     "2-EMERGENCIA",
+│   │     "3-EXAME",
+│   │     "7-INTERNAMENTO"
+│   │   ],
+│   │   "_saved_at": "2026-01-26T19:56:36"
+│   │ }
+│   └────────────────
+│
+├── 📄 mapping.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "benef_mapping": {
+│   │     "identifier": [
+│   │       "CPF_U",
+│   │       "Carteirinha"
+│   │     ],
+│   │     "data_inclusao": null,
+│   │     "data_inativacao": null
+│   │   },
+│   │   "ficha_mapping": {
+│   │     "identifier": [
+│   │       "CPF_U",
+│   │       "ID_USUARIO",
+│   │       "ID_PESSOA_USUARIO"
+│   │     ],
+│   │     "atendimento": "ATENDIMENTO",
+│   │     "custos": "CUSTOS",
+│   │     "codigo_servico": "CODIGO_SERVICO",
+│   │     "agrupamento_assistencial": "AGRUP_ASSISTENCIAL_G",
+│   │     "chv_internamento": "CHV_INTERNAMENTO",
+│   │     "descricao_servico": "SERVICO"
+│   │   }
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\inputs
+│
+├── 📄 beneficiarios.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 ficha.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 inputs_hash.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "saved_at": "2026-01-26T19:53:54",
+│   │   "beneficiarios": {
+│   │     "path": "data/projects/20260126_195304_Ao_Seu_Lado_Unimed_081/rounds/20260126_195321_Rodada_1/inputs/beneficiarios.parquet",
+│   │     "sha256": "c31a347a63099260288173f2d1a23cff9169d5659111bb8b1952987ff943e6e9",
+│   │     "rows": 96,
+│   │     "cols": 8
+│   │   },
+│   │   "ficha": {
+│   │     "path": "data/projects/20260126_195304_Ao_Seu_Lado_Unimed_081/rounds/20260126_195321_Rodada_1/inputs/ficha.parquet",
+│   │     "sha256": "5506b70a4fef97f9659764eea79a0e2219b35f295fc29f5931d5857c880ef2b1",
+│   │     "rows": 44072,
+│   │     "cols": 31
+│   │   }
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 data\projects\20260126_195304_Ao_Seu_Lado_Unimed_081\rounds\20260126_195321_Rodada_1\outputs
+│
+├── 📄 consolidated.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 resumo_dentro.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 resumo_fora.parquet
+│   [Arquivo binário - conteúdo não exibido]
+│
+├── 📄 trend.json
+│   ┌─── CONTEÚDO ───
+│   │ {
+│   │   "n": 21,
+│   │   "sum_x": 231.0,
+│   │   "sum_y": 473562.16000000003,
+│   │   "sum_xy": 3575271.31,
+│   │   "sum_x2": 3311.0,
+│   │   "slope": -2121.9642207792194,
+│   │   "intercept": 45892.18547619046,
+│   │   "formula": "y = (-2121.964221)*x + (45892.185476)",
+│   │   "next_month": 22,
+│   │   "prediction_raw": -791.0273809523642,
+│   │   "prediction": 0.0,
+│   │   "was_clamped": true,
+│   │   "monthly_table": [
+│   │     {
+│   │       "Mes": 1,
+│   │       "Custos": 26359.13
+│   │     },
+│   │     {
+│   │       "Mes": 2,
+│   │       "Custos": 97201.25
+│   │     },
+│   │     {
+│   │       "Mes": 3,
+│   │       "Custos": 34400.89
+│   │     },
+│   │     {
+│   │       "Mes": 4,
+│   │       "Custos": 20602.24
+│   │     },
+│   │     {
+│   │       "Mes": 5,
+│   │       "Custos": 36713.91
+│   │     },
+│   │     {
+│   │       "Mes": 6,
+│   │       "Custos": 11032.61
+│   │     },
+│   │     {
+│   │       "Mes": 7,
+│   │       "Custos": 19514.47
+│   │     },
+│   │     {
+│   │       "Mes": 8,
+│   │       "Custos": 34799.47
+│   │     },
+│   │     {
+│   │       "Mes": 9,
+│   │       "Custos": 20495.02
+│   │     },
+│   │     {
+│   │       "Mes": 10,
+│   │       "Custos": 20390.07
+│   │     },
+│   │     {
+│   │       "Mes": 11,
+│   │       "Custos": 20823.37
+│   │     },
+│   │     {
+│   │       "Mes": 12,
+│   │       "Custos": 29973.09
+│   │     },
+│   │     {
+│   │       "Mes": 13,
+│   │       "Custos": 23808.14
+│   │     },
+│   │     {
+│   │       "Mes": 14,
+│   │       "Custos": 30261.67
+│   │     },
+│   │     {
+│   │       "Mes": 15,
+│   │       "Custos": 13432.65
+│   │     },
+│   │     {
+│   │       "Mes": 16,
+│   │       "Custos": 13656.42
+│   │     },
+│   │     {
+│   │       "Mes": 17,
+│   │       "Custos": 5053.58
+│   │     },
+│   │     {
+│   │       "Mes": 18,
+│   │       "Custos": 4749.2300000000005
+│   │     },
+│   │     {
+│   │       "Mes": 19,
+│   │       "Custos": 3773.94
+│   │     },
+│   │     {
+│   │       "Mes": 20,
+│   │       "Custos": 6158.9800000000005
+│   │     },
+│   │     {
+│   │       "Mes": 21,
+│   │       "Custos": 362.03
+│   │     }
+│   │   ]
+│   │ }
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 pages
+│
+├── 📄 00_🏠_Início.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.state import init_state
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("🏠 Início")
+│   │ st.write(
+│   │     "Fluxo sugerido:\n"
+│   │     "1) **Upload**\n"
+│   │     "2) **Mapeamento**\n"
+│   │     "3) **Configuração**\n"
+│   │     "4) **Resultados / Grupos / Outliers**\n"
+│   │     "5) **Exportar**"
+│   │ )
+│   │ 
+│   └────────────────
+│
+├── 📄 00_📁_Projetos.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.state import init_state
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ store = st.session_state.store
+│   │ 
+│   │ st.title("📁 Projetos e Rodadas")
+│   │ st.caption("Cada **Projeto** pode ter várias **Rodadas** (execuções comparáveis). As bases completas ficam salvas por rodada.")
+│   │ 
+│   │ # --------- Criar projeto ----------
+│   │ with st.expander("➕ Criar novo Projeto", expanded=False):
+│   │     name = st.text_input("Nome do Projeto", value="Ao Seu Lado • Unimed 975")
+│   │     unimed = st.text_input("Unimed (opcional)", value="975")
+│   │     tags = st.text_input("Tags (opcional, separadas por vírgula)", value="ao_seu_lado, financeiro")
+│   │     desc = st.text_area("Descrição (opcional)", value="")
+│   │     if st.button("Criar Projeto"):
+│   │         pid = store.create_project(
+│   │             name=name,
+│   │             unimed=unimed,
+│   │             tags=[t.strip() for t in tags.split(",") if t.strip()],
+│   │             description=desc
+│   │         )
+│   │         st.success(f"Projeto criado: {pid}")
+│   │ 
+│   │ # --------- Selecionar projeto ----------
+│   │ projects = store.list_projects()
+│   │ if not projects:
+│   │     st.info("Crie um projeto para começar.")
+│   │     st.stop()
+│   │ 
+│   │ proj_labels = [f"{p['name']}  •  ({p['project_id']})" for p in projects]
+│   │ proj_by_label = {label: p["project_id"] for label, p in zip(proj_labels, projects)}
+│   │ 
+│   │ default_pid = st.session_state.active_project_id or projects[-1]["project_id"]
+│   │ default_label = next((l for l, pid in proj_by_label.items() if pid == default_pid), proj_labels[-1])
+│   │ 
+│   │ sel_label = st.selectbox("Projeto ativo", options=proj_labels, index=proj_labels.index(default_label))
+│   │ active_pid = proj_by_label[sel_label]
+│   │ st.session_state.active_project_id = active_pid
+│   │ 
+│   │ # --------- Rodadas ----------
+│   │ rounds = store.list_rounds(active_pid)
+│   │ st.subheader("Rodadas do Projeto")
+│   │ 
+│   │ if rounds:
+│   │     round_labels = [f"{r['name']}  •  ({r['round_id']})  •  {r.get('competencia','')}" for r in rounds]
+│   │     rid_by_label = {label: r["round_id"] for label, r in zip(round_labels, rounds)}
+│   │ 
+│   │     default_rid = st.session_state.active_round_id or rounds[-1]["round_id"]
+│   │     default_rlabel = next((l for l, rid in rid_by_label.items() if rid == default_rid), round_labels[-1])
+│   │ 
+│   │     sel_rlabel = st.selectbox("Rodada ativa", options=round_labels, index=round_labels.index(default_rlabel))
+│   │     active_rid = rid_by_label[sel_rlabel]
+│   │ else:
+│   │     st.info("Ainda não há rodadas. Crie a primeira abaixo.")
+│   │     active_rid = None
+│   │ 
+│   │ # --------- Criar rodada ----------
+│   │ with st.expander("➕ Criar nova Rodada", expanded=True):
+│   │     rname = st.text_input("Nome da Rodada", value="Rodada 1")
+│   │     competencia = st.text_input("Competência alvo (ex.: 2025-11)", value="")
+│   │     notes = st.text_area("Notas (opcional)", value="")
+│   │     copiar = st.checkbox("Copiar Config/Mapping/Filtros de uma rodada anterior", value=False)
+│   │ 
+│   │     copy_from = None
+│   │     if copiar and rounds:
+│   │         copy_opts = [f"{r['name']} ({r['round_id']})" for r in rounds]
+│   │         sel = st.selectbox("Copiar de", options=copy_opts, index=len(copy_opts)-1)
+│   │         copy_from = sel.split("(")[-1].replace(")", "").strip()
+│   │ 
+│   │     if st.button("Criar Rodada"):
+│   │         rid = store.create_round(
+│   │             project_id=active_pid,
+│   │             name=rname,
+│   │             competencia=competencia,
+│   │             notes=notes,
+│   │             copy_from_round_id=copy_from
+│   │         )
+│   │         st.success(f"Rodada criada: {rid}")
+│   │         active_rid = rid
+│   │ 
+│   │ # --------- Set current ----------
+│   │ if active_rid:
+│   │     if st.button("✅ Definir esta Rodada como ativa"):
+│   │         st.session_state.active_round_id = active_rid
+│   │         store.set_current(active_pid, active_rid)
+│   │         # força re-hidratação
+│   │         st.session_state.hydrated_from_disk = False
+│   │         st.success("Rodada ativa definida. Vá para Upload/Mapeamento/Config/Resultados.")
+│   │ else:
+│   │     st.warning("Selecione ou crie uma rodada para continuar.")
+│   │ 
+│   └────────────────
+│
+├── 📄 01_📥_Upload.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.state import init_state
+│   │ from src.io import read_table
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("📥 Upload")
+│   │ 
+│   │ pid = st.session_state.active_project_id
+│   │ rid = st.session_state.active_round_id
+│   │ store = st.session_state.store
+│   │ 
+│   │ if not pid or not rid:
+│   │     st.warning("Primeiro selecione **Projeto e Rodada** em **📁 Projetos**.")
+│   │     st.stop()
+│   │ 
+│   │ st.caption(f"Projeto ativo: **{pid}**  |  Rodada ativa: **{rid}**")
+│   │ 
+│   │ # Se já existem inputs em disco, mostra status
+│   │ if store.has_inputs(pid, rid):
+│   │     st.success("✅ Esta rodada já tem bases salvas em disco. Você pode só seguir para Mapeamento/Config/Resultados.")
+│   │     c1, c2 = st.columns(2)
+│   │     with c1:
+│   │         if st.button("Recarregar bases salvas para a sessão"):
+│   │             inp = store.load_inputs(pid, rid)
+│   │             st.session_state.benef_df = inp["benef_df"]
+│   │             st.session_state.ficha_df = inp["ficha_df"]
+│   │             st.success("Bases recarregadas.")
+│   │     with c2:
+│   │         if st.button("⚠️ Limpar bases desta rodada (apagar do disco)"):
+│   │             paths = store.round_paths(pid, rid)
+│   │             for fname in ["beneficiarios.parquet", "ficha.parquet", "inputs_hash.json"]:
+│   │                 p = paths.inputs / fname
+│   │                 if p.exists():
+│   │                     p.unlink()
+│   │             st.session_state.benef_df = None
+│   │             st.session_state.ficha_df = None
+│   │             st.success("Bases removidas desta rodada. Faça novo upload.")
+│   │     st.divider()
+│   │ 
+│   │ col1, col2 = st.columns(2)
+│   │ 
+│   │ with col1:
+│   │     st.subheader("Base de Beneficiários")
+│   │     f_benef = st.file_uploader("Envie a base de beneficiários (.csv ou .xlsx)", type=["csv", "xlsx", "xls"], key="u_benef")
+│   │     if f_benef is not None:
+│   │         df = read_table(f_benef)
+│   │         st.session_state.benef_df = df
+│   │         st.success(f"Carregada: {f_benef.name} • {df.shape[0]} linhas • {df.shape[1]} colunas")
+│   │         st.dataframe(df.head(30), use_container_width=True)
+│   │ 
+│   │ with col2:
+│   │     st.subheader("Ficha Médica")
+│   │     f_ficha = st.file_uploader("Envie a ficha médica (.csv ou .xlsx)", type=["csv", "xlsx", "xls"], key="u_ficha")
+│   │     if f_ficha is not None:
+│   │         df = read_table(f_ficha)
+│   │         st.session_state.ficha_df = df
+│   │         st.success(f"Carregada: {f_ficha.name} • {df.shape[0]} linhas • {df.shape[1]} colunas")
+│   │         st.dataframe(df.head(30), use_container_width=True)
+│   │ 
+│   │ st.divider()
+│   │ if st.session_state.benef_df is not None and st.session_state.ficha_df is not None:
+│   │     if st.button("💾 Salvar bases desta Rodada (persistir em disco)"):
+│   │         store.save_inputs(pid, rid, st.session_state.benef_df, st.session_state.ficha_df)
+│   │         st.success("Bases salvas na rodada (parquet). Próximo passo: **Mapeamento**.")
+│   │ else:
+│   │     st.warning("Envie as duas bases para continuar.")
+│   │ 
+│   └────────────────
+│
+├── 📄 02_🧭_Mapeamento.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.state import init_state
+│   │ from src.mapping import suggest_mapping, BENEF_CONCEPTS, FICHA_CONCEPTS
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("🧭 Mapeamento de Colunas")
+│   │ 
+│   │ pid = st.session_state.active_project_id
+│   │ rid = st.session_state.active_round_id
+│   │ store = st.session_state.store
+│   │ 
+│   │ if not pid or not rid:
+│   │     st.warning("Primeiro selecione **Projeto e Rodada** em **📁 Projetos**.")
+│   │     st.stop()
+│   │ 
+│   │ if st.session_state.benef_df is None or st.session_state.ficha_df is None:
+│   │     st.warning("Primeiro faça o **Upload** das duas bases (e salve a rodada).")
+│   │     st.stop()
+│   │ 
+│   │ benef_cols = list(st.session_state.benef_df.columns)
+│   │ ficha_cols = list(st.session_state.ficha_df.columns)
+│   │ 
+│   │ st.subheader("Sugestões automáticas (você confirma)")
+│   │ st.caption("Você pode selecionar **vários identificadores** e escolher qual usar na Configuração.")
+│   │ 
+│   │ col1, col2 = st.columns(2)
+│   │ 
+│   │ def _best_default(options, prefer):
+│   │     for p in prefer:
+│   │         if p in options:
+│   │             return p
+│   │     return options[0] if options else None
+│   │ 
+│   │ with col1:
+│   │     st.markdown("### Beneficiários")
+│   │     sug_b = suggest_mapping(benef_cols, BENEF_CONCEPTS)
+│   │ 
+│   │     prefer_b = ["CPF_U", "Carteirinha", "ID_PESSOA", "CPF", "ID_USUARIO"]
+│   │     default_b = [x for x in prefer_b if x in benef_cols][:2] or benef_cols[:1]
+│   │     sel_ids_b = st.multiselect("identifier (pode selecionar mais de um)", options=benef_cols, default=default_b)
+│   │ 
+│   │     mapping_b = {"identifier": sel_ids_b}
+│   │ 
+│   │     for concept in ["data_inclusao", "data_inativacao"]:
+│   │         opts = ["(não tenho / não usar)"] + [c for c, _ in sug_b.get(concept, [])] + benef_cols
+│   │         opts = list(dict.fromkeys(opts))
+│   │ 
+│   │         if concept == "data_inclusao":
+│   │             default = _best_default(opts, ["DATA INCLUSAO", "DATA_INCLUSAO"])
+│   │         else:
+│   │             default = _best_default(opts, ["DATA INATIVACAO", "DATA_INATIVACAO"])
+│   │ 
+│   │         idx = opts.index(default) if default in opts else 0
+│   │         sel = st.selectbox(f"{concept}", options=opts, index=idx)
+│   │         mapping_b[concept] = None if sel == "(não tenho / não usar)" else sel
+│   │ 
+│   │ with col2:
+│   │     st.markdown("### Ficha Médica")
+│   │     sug_f = suggest_mapping(ficha_cols, FICHA_CONCEPTS)
+│   │ 
+│   │     prefer_f = ["CPF_U", "ID_USUARIO", "ID_PESSOA_USUARIO", "CPF", "ID_PESSOA"]
+│   │     default_f = [x for x in prefer_f if x in ficha_cols][:3] or ficha_cols[:1]
+│   │     sel_ids_f = st.multiselect("identifier (pode selecionar mais de um)", options=ficha_cols, default=default_f)
+│   │ 
+│   │     mapping_f = {"identifier": sel_ids_f}
+│   │ 
+│   │     prefer_map = {
+│   │         "atendimento": ["ATENDIMENTO", "DATA_ATENDIMENTO", "DATA"],
+│   │         "custos": ["CUSTOS", "VALOR", "CUSTO"],
+│   │         "codigo_servico": ["CODIGO_SERVICO", "COD_SERVICO", "CODIGO"],
+│   │         "agrupamento_assistencial": ["AGRUPAMENTO_ASSISTENCIAL_G", "AGRUPAMENTO_ASSISTENCIAL", "AGRUPAMENTO"],
+│   │         "chv_internamento": ["CHV_INTERNAMENTO", "INTERNAMENTO", "CHAVE_INTERNAMENTO"],
+│   │         "descricao_servico": ["DESCRICAO_SERVICO", "DESCRICAO", "SERVICO"],
+│   │     }
+│   │ 
+│   │     for concept in ["atendimento", "custos", "codigo_servico", "agrupamento_assistencial", "chv_internamento", "descricao_servico"]:
+│   │         opts = ["(não tenho / não usar)"] + [c for c, _ in sug_f.get(concept, [])] + ficha_cols
+│   │         opts = list(dict.fromkeys(opts))
+│   │ 
+│   │         default = _best_default(opts, prefer_map.get(concept, []))
+│   │         idx = opts.index(default) if default in opts else 0
+│   │         sel = st.selectbox(f"{concept}", options=opts, index=idx, key=f"map_f_{concept}")
+│   │         mapping_f[concept] = None if sel == "(não tenho / não usar)" else sel
+│   │ 
+│   │ if st.button("Salvar mapeamento"):
+│   │     st.session_state.benef_mapping = mapping_b
+│   │     st.session_state.ficha_mapping = mapping_f
+│   │ 
+│   │     store.save_config(
+│   │         pid, rid,
+│   │         mapping={"benef_mapping": mapping_b, "ficha_mapping": mapping_f},
+│   │         analysis_config=None,
+│   │         filters=None,
+│   │     )
+│   │     st.success("Mapeamento salvo na rodada. Próximo passo: **Configuração**.")
+│   │ 
+│   └────────────────
+│
+├── 📄 03_⚙️_Configuração.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ import pandas as pd
+│   │ from src.state import init_state
+│   │ from src.compute import compute_ultima_competencia_ref, compute_tempo_programa
+│   │ from src.mapping import apply_mapping
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("⚙️ Configuração")
+│   │ 
+│   │ if st.session_state.benef_df is None or st.session_state.ficha_df is None:
+│   │     st.warning("Primeiro faça o **Upload**.")
+│   │     st.stop()
+│   │ if st.session_state.benef_mapping is None or st.session_state.ficha_mapping is None:
+│   │     st.warning("Primeiro faça o **Mapeamento**.")
+│   │     st.stop()
+│   │ 
+│   │ st.subheader("1) Última competência disponível (referência para Tempo de Programa)")
+│   │ last_comp = st.date_input(
+│   │     "Informe a **última competência disponível (fechada)** (qualquer dia do mês).",
+│   │     value=pd.Timestamp.today().date()
+│   │ )
+│   │ ultima_ref = compute_ultima_competencia_ref(pd.Timestamp(last_comp))
+│   │ st.caption(f"Competência de referência (normalizada): **{ultima_ref.date()}** (sem -1)")
+│   │ 
+│   │ st.subheader("2) Escolha do Identificador (chave de análise)")
+│   │ benef_ids = st.session_state.benef_mapping.get("identifier", [])
+│   │ ficha_ids = st.session_state.ficha_mapping.get("identifier", [])
+│   │ 
+│   │ c1, c2 = st.columns(2)
+│   │ with c1:
+│   │     benef_id = st.selectbox("Identificador na Base de Beneficiários", options=benef_ids)
+│   │ with c2:
+│   │     ficha_id = st.selectbox("Identificador na Ficha Médica", options=ficha_ids)
+│   │ 
+│   │ st.caption("Recomendação prática: se existir `CPF_U` nos dois, use `CPF_U`.")
+│   │ 
+│   │ st.subheader("3) Preparar Beneficiários (Tempo de Programa / Grupos por TP)")
+│   │ if st.button("Calcular Tempo de Programa e Grupos"):
+│   │     b_map = {k: v for k, v in st.session_state.benef_mapping.items() if k != "identifier"}
+│   │     b = apply_mapping(st.session_state.benef_df, b_map)
+│   │ 
+│   │     b2 = compute_tempo_programa(b, ultima_ref)
+│   │ 
+│   │     st.session_state.benef_df = b2
+│   │     st.session_state.analysis_config = {
+│   │         "ultima_comp_ref": str(ultima_ref.date()),
+│   │         "benef_id": benef_id,
+│   │         "ficha_id": ficha_id,
+│   │     }
+│   │     st.success("OK! Beneficiários preparados (Grupo = TP exato). Próximo passo: **Resultados**.")
+│   │     st.dataframe(b2.head(30), use_container_width=True)
+│   │ 
+│   │ st.info("Em **Resultados**, o sistema fará o join (Ficha → Beneficiários) usando o identificador escolhido.")
+│   │ 
+│   └────────────────
+│
+├── 📄 04_📊_Resultados.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ import pandas as pd
+│   │ import plotly.express as px
+│   │ import plotly.graph_objects as go
+│   │ import numpy as np
+│   │ import json
+│   │ from datetime import datetime
+│   │ from pathlib import Path
+│   │ 
+│   │ from src.state import init_state
+│   │ from src.mapping import apply_mapping
+│   │ from src.compute import consolidate, compute_momento_mes
+│   │ from src.metrics import pivot_antes_depois, ensure_numeric_cols
+│   │ from src.prediction import calculate_linear_trend
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("📊 Resultados (Antes vs Depois)")
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Contexto: Projeto/Rodada
+│   │ # ---------------------------------------------------------------------
+│   │ pid = st.session_state.active_project_id
+│   │ rid = st.session_state.active_round_id
+│   │ store = st.session_state.store
+│   │ 
+│   │ if not pid or not rid:
+│   │     st.warning("Primeiro selecione **Projeto e Rodada** em **📁 Projetos**.")
+│   │     st.stop()
+│   │ 
+│   │ st.caption(f"Projeto ativo: **{pid}**  |  Rodada ativa: **{rid}**")
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Pré-requisitos
+│   │ # ---------------------------------------------------------------------
+│   │ if st.session_state.benef_df is None or st.session_state.ficha_df is None:
+│   │     st.warning("Primeiro faça o **Upload** (e salve as bases na rodada).")
+│   │     st.stop()
+│   │ if st.session_state.benef_mapping is None or st.session_state.ficha_mapping is None:
+│   │     st.warning("Primeiro faça o **Mapeamento**.")
+│   │     st.stop()
+│   │ if st.session_state.analysis_config is None:
+│   │     st.warning("Primeiro faça a **Configuração**.")
+│   │     st.stop()
+│   │ 
+│   │ cfg = st.session_state.analysis_config
+│   │ benef_id = cfg["benef_id"]
+│   │ ficha_id = cfg["ficha_id"]
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Utilitários
+│   │ # ---------------------------------------------------------------------
+│   │ def now_iso():
+│   │     return datetime.now().isoformat(timespec="seconds")
+│   │ 
+│   │ def series_from_any(df: pd.DataFrame, candidates: list[str]) -> pd.Series:
+│   │     for c in candidates:
+│   │         if c in df.columns:
+│   │             return df[c]
+│   │     return pd.Series(dtype="object")
+│   │ 
+│   │ def uniq_sorted(series: pd.Series):
+│   │     if series is None or series.dropna().empty:
+│   │         return []
+│   │     vals = series.dropna().astype(str).unique().tolist()
+│   │     return sorted(vals)
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Carregar filtros SALVOS (auditáveis) da rodada
+│   │ # ---------------------------------------------------------------------
+│   │ saved_cfg = store.load_config(pid, rid)
+│   │ saved_filters = saved_cfg.get("filters") or {}
+│   │ saved_at = saved_filters.get("_saved_at")
+│   │ 
+│   │ # keys de widgets (mantidas estáveis)
+│   │ k_periodo = "res_periodo_calc"
+│   │ k_m0 = "res_incluir_momento_zero"
+│   │ k_slider = "res_momento_range"
+│   │ 
+│   │ # chaves dos multiselects (mantidas estáveis)
+│   │ k_sel_grupos = "flt_grupos_sel"
+│   │ k_sel_ativo = "flt_ativo_sel"
+│   │ k_sel_anos = "flt_anos_sel"
+│   │ k_sel_agrup = "flt_agrup_sel"
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Consolidação / Momento Mês
+│   │ # (consolidado pode ser salvo ao rodar; filtros/outputs serão salvos só se você clicar)
+│   │ # ---------------------------------------------------------------------
+│   │ if st.session_state.consolidated_df is None:
+│   │     st.info("Clique em **Rodar análise** para consolidar e calcular Momento Mês.")
+│   │ else:
+│   │     st.success("Base consolidada já está pronta nesta sessão.")
+│   │ 
+│   │ if st.button("Rodar análise (consolidar + Momento Mês)"):
+│   │     b = st.session_state.benef_df
+│   │ 
+│   │     ficha_map = {k: v for k, v in st.session_state.ficha_mapping.items() if k != "identifier"}
+│   │     f = apply_mapping(st.session_state.ficha_df, ficha_map)
+│   │ 
+│   │     merged = consolidate(b, f, id_col_benef=benef_id, id_col_ficha=ficha_id)
+│   │ 
+│   │     match_rate = merged["data_inclusao_dt"].notna().mean() if "data_inclusao_dt" in merged.columns else None
+│   │     if match_rate is not None:
+│   │         st.caption(f"Taxa de match (Ficha → Beneficiários): **{match_rate:.1%}**")
+│   │ 
+│   │     merged = compute_momento_mes(merged)
+│   │     merged = ensure_numeric_cols(merged)
+│   │ 
+│   │     st.session_state.consolidated_df = merged
+│   │ 
+│   │     # opcional: salvar consolidado já (isso não “fecha” auditoria; só evita retrabalho)
+│   │     store.save_outputs(pid, rid, consolidated_df=merged)
+│   │ 
+│   │     st.success("Consolidado pronto e salvo (consolidated.parquet).")
+│   │ 
+│   │ df = st.session_state.consolidated_df
+│   │ if df is None:
+│   │     st.stop()
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Helper: multiselect com botões (sem conflito com session_state)
+│   │ # ---------------------------------------------------------------------
+│   │ def multiselect_with_all(label: str, options: list, key_prefix: str, sel_key: str):
+│   │     if sel_key not in st.session_state:
+│   │         st.session_state[sel_key] = options[:]  # default = todos
+│   │ 
+│   │     b1, b2 = st.columns(2)
+│   │     with b1:
+│   │         st.button(
+│   │             "Selecionar todos",
+│   │             key=f"{key_prefix}_btn_all",
+│   │             on_click=lambda: st.session_state.__setitem__(sel_key, options[:]),
+│   │         )
+│   │     with b2:
+│   │         st.button(
+│   │             "Limpar",
+│   │             key=f"{key_prefix}_btn_clear",
+│   │             on_click=lambda: st.session_state.__setitem__(sel_key, []),
+│   │         )
+│   │ 
+│   │     sel = st.multiselect(label, options=options, default=st.session_state[sel_key], key=sel_key)
+│   │     effective = options if len(sel) == 0 else sel  # vazio = sem filtro => todos
+│   │     return effective, sel
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Defaults dos filtros (se existir filtro auditável salvo, usamos como “ponto de partida”)
+│   │ # Só definimos se o widget ainda não existe na sessão
+│   │ # ---------------------------------------------------------------------
+│   │ if k_periodo not in st.session_state and saved_filters.get("periodo_calc"):
+│   │     st.session_state[k_periodo] = saved_filters["periodo_calc"]
+│   │ if k_m0 not in st.session_state and "incluir_momento_zero" in saved_filters:
+│   │     st.session_state[k_m0] = bool(saved_filters["incluir_momento_zero"])
+│   │ if k_slider not in st.session_state and "momento_range" in saved_filters:
+│   │     st.session_state[k_slider] = tuple(saved_filters["momento_range"])
+│   │ 
+│   │ # seeds dos multiselects
+│   │ if k_sel_grupos not in st.session_state and isinstance(saved_filters.get("sel_grupos"), list):
+│   │     st.session_state[k_sel_grupos] = saved_filters["sel_grupos"]
+│   │ if k_sel_ativo not in st.session_state and isinstance(saved_filters.get("sel_ativo"), list):
+│   │     st.session_state[k_sel_ativo] = saved_filters["sel_ativo"]
+│   │ if k_sel_anos not in st.session_state and isinstance(saved_filters.get("sel_anos"), list):
+│   │     st.session_state[k_sel_anos] = saved_filters["sel_anos"]
+│   │ if k_sel_agrup not in st.session_state and isinstance(saved_filters.get("sel_agrup"), list):
+│   │     st.session_state[k_sel_agrup] = saved_filters["sel_agrup"]
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # FILTROS
+│   │ # ---------------------------------------------------------------------
+│   │ st.subheader("Filtros rápidos")
+│   │ 
+│   │ periodo_calc = st.radio(
+│   │     "Período para cálculo (metodologia)",
+│   │     options=["Dentro do período", "Fora do período", "Ambos (mostrar 2 resumos)"],
+│   │     index=0,
+│   │     horizontal=True,
+│   │     key=k_periodo,
+│   │ )
+│   │ 
+│   │ incluir_momento_zero = st.checkbox("Incluir Momento 0", value=False, key=k_m0)
+│   │ 
+│   │ c1, c2, c3, c4, c5 = st.columns(5)
+│   │ 
+│   │ with c1:
+│   │     grupos = uniq_sorted(series_from_any(df, ["grupos"]))
+│   │     sel_grupos_eff, sel_grupos_raw = multiselect_with_all("GRUPOS", grupos, "flt_grupos", k_sel_grupos)
+│   │ 
+│   │ with c2:
+│   │     ativo = uniq_sorted(series_from_any(df, ["ativo_programa"]))
+│   │     sel_ativo_eff, sel_ativo_raw = multiselect_with_all("ATIVO_PROGRAMA", ativo, "flt_ativo", k_sel_ativo)
+│   │ 
+│   │ with c3:
+│   │     anos = uniq_sorted(series_from_any(df, ["ano_entrada_programa"]))
+│   │     sel_anos_eff, sel_anos_raw = multiselect_with_all("ANO_ENTRADA_PROGRAMA", anos, "flt_anos", k_sel_anos)
+│   │ 
+│   │ with c4:
+│   │     # ✅ AGRUPAMENTO_ASSISTENCIAL com fallback
+│   │     # preferimos o campo mapeado (normalizado) e caímos para colunas brutas se necessário
+│   │     ag_series = series_from_any(
+│   │         df,
+│   │         ["agrupamento_assistencial", "AGRUPAMENTO_ASSISTENCIAL_G", "AGRUPAMENTO_ASSISTENCIAL"],
+│   │     )
+│   │     ag = uniq_sorted(ag_series)
+│   │ 
+│   │     if len(ag) == 0:
+│   │         st.warning("⚠️ Não encontrei a coluna de **Agrupamento Assistencial** na base consolidada. "
+│   │                    "Verifique o mapeamento do conceito `agrupamento_assistencial`.")
+│   │         sel_agrup_eff, sel_agrup_raw = ([], [])
+│   │     else:
+│   │         sel_agrup_eff, sel_agrup_raw = multiselect_with_all("AGRUPAMENTO_ASSISTENCIAL", ag, "flt_agrup", k_sel_agrup)
+│   │ 
+│   │ with c5:
+│   │     mm = series_from_any(df, ["momento_mes"])
+│   │     mn, mx = (-24, 24) if mm.dropna().empty else (int(mm.min()), int(mm.max()))
+│   │     if k_slider not in st.session_state:
+│   │         st.session_state[k_slider] = (mn, mx)
+│   │     sel_range = st.slider(
+│   │         "Momento Mês (restrição global)",
+│   │         min_value=mn,
+│   │         max_value=mx,
+│   │         value=st.session_state[k_slider],
+│   │         key=k_slider,
+│   │     )
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # “Rascunho” de filtros (exploratório) + comparação com filtros salvos
+│   │ # ---------------------------------------------------------------------
+│   │ draft_filters = {
+│   │     "periodo_calc": periodo_calc,
+│   │     "incluir_momento_zero": bool(incluir_momento_zero),
+│   │     "momento_range": [int(sel_range[0]), int(sel_range[1])],
+│   │     "sel_grupos": list(sel_grupos_raw),
+│   │     "sel_ativo": list(sel_ativo_raw),
+│   │     "sel_anos": list(sel_anos_raw),
+│   │     "sel_agrup": list(sel_agrup_raw),
+│   │ }
+│   │ 
+│   │ # para comparar “igual/diferente”, ignoramos _saved_at
+│   │ saved_cmp = dict(saved_filters) if isinstance(saved_filters, dict) else {}
+│   │ saved_cmp.pop("_saved_at", None)
+│   │ 
+│   │ dirty = (draft_filters != saved_cmp)
+│   │ 
+│   │ # Barra de status + ações
+│   │ a1, a2, a3 = st.columns([1.4, 1.4, 2.2])
+│   │ with a1:
+│   │     if dirty:
+│   │         st.warning("Alterações **não salvas** (exploratório)")
+│   │     else:
+│   │         st.success("Filtros **auditáveis** (salvos)")
+│   │ 
+│   │ with a2:
+│   │     if saved_at:
+│   │         st.caption(f"Último save: {saved_at}")
+│   │     else:
+│   │         st.caption("Nenhum filtro auditável salvo ainda.")
+│   │ 
+│   │ with a3:
+│   │     if st.button("💾 Salvar versão auditável da rodada (filtros + outputs)"):
+│   │         # marca save
+│   │         to_save = dict(draft_filters)
+│   │         to_save["_saved_at"] = now_iso()
+│   │ 
+│   │         # salvar filtros auditáveis
+│   │         store.save_config(pid, rid, mapping=None, analysis_config=None, filters=to_save)
+│   │ 
+│   │         st.success("Filtros salvos como auditáveis. Agora vou salvar também os outputs desta rodada.")
+│   │         st.session_state["_force_saved_msg"] = True
+│   │ 
+│   │     if st.button("↩️ Reverter para filtros salvos"):
+│   │         # limpa keys dos widgets para recarregar do saved_filters
+│   │         for k in [k_periodo, k_m0, k_slider, k_sel_grupos, k_sel_ativo, k_sel_anos, k_sel_agrup]:
+│   │             if k in st.session_state:
+│   │                 del st.session_state[k]
+│   │         st.rerun()
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # APLICA FILTROS BASE
+│   │ # ---------------------------------------------------------------------
+│   │ filt = df.copy()
+│   │ 
+│   │ # Mantém só elegíveis
+│   │ if "tempo_programa_status" in filt.columns:
+│   │     filt = filt[filt["tempo_programa_status"] == "OK"]
+│   │ 
+│   │ if "grupos" in filt.columns and len(sel_grupos_eff) > 0:
+│   │     filt = filt[filt["grupos"].isin(sel_grupos_eff)]
+│   │ if "ativo_programa" in filt.columns and len(sel_ativo_eff) > 0:
+│   │     filt = filt[filt["ativo_programa"].isin(sel_ativo_eff)]
+│   │ if "ano_entrada_programa" in filt.columns and len(sel_anos_eff) > 0:
+│   │     filt = filt[filt["ano_entrada_programa"].isin(sel_anos_eff)]
+│   │ 
+│   │ # Agrupamento: aplica se achamos opções
+│   │ if len(sel_agrup_eff) > 0 and len(ag) > 0:
+│   │     # aplica no campo que existir
+│   │     if "agrupamento_assistencial" in filt.columns:
+│   │         filt = filt[filt["agrupamento_assistencial"].astype(str).isin(sel_agrup_eff)]
+│   │     elif "AGRUPAMENTO_ASSISTENCIAL_G" in filt.columns:
+│   │         filt = filt[filt["AGRUPAMENTO_ASSISTENCIAL_G"].astype(str).isin(sel_agrup_eff)]
+│   │     elif "AGRUPAMENTO_ASSISTENCIAL" in filt.columns:
+│   │         filt = filt[filt["AGRUPAMENTO_ASSISTENCIAL"].astype(str).isin(sel_agrup_eff)]
+│   │ 
+│   │ # Restrição global adicional
+│   │ if "momento_mes" in filt.columns:
+│   │     mmv = filt["momento_mes"].fillna(0)
+│   │     filt = filt[(mmv >= sel_range[0]) & (mmv <= sel_range[1])]
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # DENTRO / FORA do período por TP (metodologia)
+│   │ # ---------------------------------------------------------------------
+│   │ def apply_period_mask(df_in: pd.DataFrame, mode: str) -> pd.DataFrame:
+│   │     df2 = df_in.copy()
+│   │ 
+│   │     if "tempo_programa" not in df2.columns or "momento_mes" not in df2.columns:
+│   │         return df2
+│   │ 
+│   │     mmv = df2["momento_mes"].fillna(0).astype(int)
+│   │     tpv = df2["tempo_programa"].fillna(0).astype(int)
+│   │ 
+│   │     inside = (mmv.abs() <= tpv)
+│   │     if not incluir_momento_zero:
+│   │         inside = inside & (mmv != 0)
+│   │ 
+│   │     if mode == "Dentro do período":
+│   │         return df2[inside]
+│   │     if mode == "Fora do período":
+│   │         return df2[~inside]
+│   │     return df2  # Ambos
+│   │ 
+│   │ base_total_users = (
+│   │     st.session_state.benef_df[benef_id].astype(str).nunique()
+│   │     if benef_id in st.session_state.benef_df.columns
+│   │     else None
+│   │ )
+│   │ 
+│   │ def render_summary(title: str, df_block: pd.DataFrame):
+│   │     st.subheader(title)
+│   │     res = pivot_antes_depois(df_block, base_total_users=base_total_users, id_col="__id__")
+│   │     st.dataframe(res, use_container_width=True)
+│   │ 
+│   │     try:
+│   │         chart_df = res[res["Momento"].isin(["Antes", "Depois"])].copy()
+│   │         fig = px.bar(chart_df, x="Momento", y="Custos")
+│   │         st.plotly_chart(fig, use_container_width=True)
+│   │     except Exception:
+│   │         pass
+│   │ 
+│   │     return res
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # RESULTADOS (sempre calculamos dentro/fora para a tela, mas só salvamos outputs quando você clicar)
+│   │ # ---------------------------------------------------------------------
+│   │ inside_df = apply_period_mask(filt, "Dentro do período")
+│   │ outside_df = apply_period_mask(filt, "Fora do período")
+│   │ 
+│   │ # Render conforme seleção
+│   │ if periodo_calc == "Ambos (mostrar 2 resumos)":
+│   │     render_summary("Resumo (DENTRO do período da metodologia)", inside_df)
+│   │     render_summary("Resumo (FORA do período — fora da metodologia)", outside_df)
+│   │ 
+│   │     st.subheader("Amostra (DENTRO)")
+│   │     st.dataframe(inside_df.head(200), use_container_width=True)
+│   │ 
+│   │     st.subheader("Amostra (FORA)")
+│   │     st.dataframe(outside_df.head(200), use_container_width=True)
+│   │ 
+│   │     view_df = inside_df
+│   │ else:
+│   │     view_df = inside_df if periodo_calc == "Dentro do período" else outside_df
+│   │     render_summary("Resumo Antes vs Depois", view_df)
+│   │ 
+│   │     st.subheader("Amostra da base consolidada")
+│   │     st.dataframe(view_df.head(200), use_container_width=True)
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Tendência / Previsão (sempre baseada em DENTRO)
+│   │ # ---------------------------------------------------------------------
+│   │ st.divider()
+│   │ st.subheader("🔮 Tendência e Previsão de Custos (base: DENTRO do período)")
+│   │ 
+│   │ trend_stats = calculate_linear_trend(inside_df)
+│   │ 
+│   │ if trend_stats:
+│   │     c1, c2 = st.columns([1, 2])
+│   │ 
+│   │     with c1:
+│   │         # Mostra sempre a previsão ajustada (não-negativa)
+│   │         st.metric("Previsão Próximo Mês (ajustada)", f"R$ {trend_stats['prediction']:,.2f}")
+│   │ 
+│   │         # Se clampou, explicita o bruto
+│   │         if trend_stats.get("was_clamped"):
+│   │             st.warning(
+│   │                 f"A regressão estimou **valor negativo** para o próximo mês "
+│   │                 f"(Previsão bruta: R$ {trend_stats['prediction_raw']:,.2f}). "
+│   │                 f"Por regra de negócio, o app limita o custo previsto a **R$ 0,00**."
+│   │             )
+│   │         else:
+│   │             st.caption(f"Previsão bruta: R$ {trend_stats['prediction_raw']:,.2f}")
+│   │ 
+│   │         st.write(f"**Tendência:** {'📈 Aumento' if trend_stats['slope'] > 0 else '📉 Queda'}")
+│   │         st.caption(f"Variação de R$ {trend_stats['slope']:,.2f} por mês.")
+│   │ 
+│   │     with c2:
+│   │         with st.expander("📝 Memória de Cálculo (Auditável)"):
+│   │             st.markdown(f"""
+│   │             - **Número de meses analisados (n):** {trend_stats['n']}
+│   │             - **Soma dos Meses (Σx):** {trend_stats['sum_x']:.0f}
+│   │             - **Soma dos Custos (Σy):** {trend_stats['sum_y']:,.2f}
+│   │             - **Equação da Reta:** `{trend_stats['formula']}`
+│   │             - **Próximo mês (x):** {trend_stats['next_month']}
+│   │             - **Previsão bruta (y):** R$ {trend_stats['prediction_raw']:,.2f}
+│   │             - **Previsão ajustada (não-negativa):** R$ {trend_stats['prediction']:,.2f}
+│   │             """)
+│   │ 
+│   │             # tabela mensal usada na regressão
+│   │             mt = trend_stats.get("monthly_table", [])
+│   │             if mt:
+│   │                 st.markdown("**Tabela usada na regressão (Custos por mês)**")
+│   │                 st.dataframe(pd.DataFrame(mt), use_container_width=True)
+│   │ 
+│   │     # Gráfico: série real + reta de tendência (usando intercept/slope)
+│   │     if "custos_num" in inside_df.columns and "momento_mes" in inside_df.columns:
+│   │         monthly_data = (
+│   │             inside_df[inside_df["momento_mes"] > 0]
+│   │             .groupby("momento_mes")["custos_num"]
+│   │             .sum()
+│   │             .reset_index()
+│   │         )
+│   │ 
+│   │         if not monthly_data.empty:
+│   │             fig_trend = go.Figure()
+│   │             fig_trend.add_trace(
+│   │                 go.Scatter(
+│   │                     x=monthly_data["momento_mes"],
+│   │                     y=monthly_data["custos_num"],
+│   │                     name="Real",
+│   │                     mode="markers+lines",
+│   │                 )
+│   │             )
+│   │ 
+│   │             x_min = int(monthly_data["momento_mes"].min())
+│   │             x_max = int(trend_stats["next_month"])
+│   │             x_range = np.array([x_min, x_max], dtype=float)
+│   │             y_trend = (trend_stats["slope"] * x_range) + trend_stats["intercept"]
+│   │ 
+│   │             fig_trend.add_trace(
+│   │                 go.Scatter(
+│   │                     x=x_range,
+│   │                     y=y_trend,
+│   │                     name="Tendência",
+│   │                     line=dict(dash="dash", color="red"),
+│   │                 )
+│   │             )
+│   │ 
+│   │             st.plotly_chart(fig_trend, use_container_width=True)
+│   │ 
+│   │ else:
+│   │     st.info("Dados insuficientes para calcular tendência (mínimo 2 meses pós-entrada dentro do período).")
+│   │ 
+│   │ # ---------------------------------------------------------------------
+│   │ # Se você clicou para salvar auditável, agora salvamos os outputs também
+│   │ # (isso vira a “versão oficial” daquela rodada e alimenta o Comparar Rodadas)
+│   │ # ---------------------------------------------------------------------
+│   │ if st.session_state.get("_force_saved_msg"):
+│   │     res_dentro = pivot_antes_depois(inside_df, base_total_users=base_total_users, id_col="__id__")
+│   │     res_fora = pivot_antes_depois(outside_df, base_total_users=base_total_users, id_col="__id__")
+│   │ 
+│   │     store.save_outputs(
+│   │         pid,
+│   │         rid,
+│   │         consolidated_df=st.session_state.consolidated_df,
+│   │         resumo_dentro=res_dentro,
+│   │         resumo_fora=res_fora,
+│   │         trend_json=trend_stats if trend_stats else None,
+│   │     )
+│   │     st.success("✅ Outputs salvos na rodada (resumo_dentro, resumo_fora, trend). Agora o **Comparar Rodadas** funciona com esta versão auditável.")
+│   │     st.session_state["_force_saved_msg"] = False
+│   │ 
+│   └────────────────
+│
+├── 📄 05_👥_Grupos.py
+│   ┌─── CONTEÚDO ───
+│   │ # pages/04_👥_Grupos.py
+│   │ from __future__ import annotations
+│   │ 
+│   │ import re
+│   │ import pandas as pd
+│   │ import streamlit as st
+│   │ 
+│   │ from src.state import init_state
+│   │ from src.metrics import ensure_numeric_cols, measures
+│   │ from src.filters import apply_global_filters
+│   │ 
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("👥 Resultados por Grupos (TP exato) e Drilldown")
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Contexto de Projeto/Rodada + base consolidada
+│   │ # ------------------------------------------------------------
+│   │ store = st.session_state.get("store")
+│   │ cur = st.session_state.get("current", None)
+│   │ 
+│   │ if store is None or cur is None or not cur.get("project_id") or not cur.get("round_id"):
+│   │     st.warning("Selecione um **Projeto/Rodada** na página 📁 Projetos.")
+│   │     st.stop()
+│   │ 
+│   │ pid, rid = cur["project_id"], cur["round_id"]
+│   │ 
+│   │ df = st.session_state.get("consolidated_df", None)
+│   │ if df is None:
+│   │     outs = store.load_outputs(pid, rid)
+│   │     df = outs.get("consolidated_df")
+│   │ 
+│   │ if df is None or df.empty:
+│   │     st.warning("Primeiro rode a análise em **Resultados** (gera consolidated.parquet) ou carregue outputs da rodada.")
+│   │     st.stop()
+│   │ 
+│   │ df = ensure_numeric_cols(df)
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Carrega e aplica filtros globais da rodada (filters.json)
+│   │ # ------------------------------------------------------------
+│   │ cfg = store.load_config(pid, rid)
+│   │ filters = cfg.get("filters") or {}
+│   │ 
+│   │ df_f = apply_global_filters(df, filters)
+│   │ 
+│   │ with st.expander("🔧 Filtros globais aplicados (da rodada)", expanded=False):
+│   │     st.json(filters)
+│   │ st.caption(f"Linhas: {len(df):,} → {len(df_f):,} após filtros globais.".replace(",", "."))
+│   │ 
+│   │ if df_f.empty:
+│   │     st.warning("Após aplicar os filtros globais, não restaram registros. Ajuste os filtros em 📊 Resultados.")
+│   │     st.stop()
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Seleção de Grupo
+│   │ # ------------------------------------------------------------
+│   │ if "grupos" not in df_f.columns:
+│   │     st.error("Coluna `grupos` não existe no consolidated. Verifique o pipeline/mapeamento.")
+│   │     st.stop()
+│   │ 
+│   │ grupos = sorted([g for g in df_f["grupos"].dropna().astype(str).unique().tolist()])
+│   │ if not grupos:
+│   │     st.warning("Não há grupos (TP_XX) disponíveis após os filtros.")
+│   │     st.stop()
+│   │ 
+│   │ g_sel = st.selectbox("Grupo (TP)", options=grupos, index=0, key="grp_sel")
+│   │ 
+│   │ def parse_tp(group_label: str) -> int | None:
+│   │     # Espera formato TP_XX
+│   │     m = re.search(r"TP_(\d{1,3})", str(group_label).upper())
+│   │     return int(m.group(1)) if m else None
+│   │ 
+│   │ tp = parse_tp(g_sel)
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Janela (Automática ou Custom)
+│   │ # ------------------------------------------------------------
+│   │ janela = st.selectbox("Janela", options=["Automática do TP", "Custom"], index=0, key="grp_janela")
+│   │ 
+│   │ # garantir momento_mes
+│   │ if "momento_mes" not in df_f.columns:
+│   │     st.error("Coluna `momento_mes` não existe no consolidated. Verifique o cálculo do momento.")
+│   │     st.stop()
+│   │ 
+│   │ df_f["momento_mes"] = pd.to_numeric(df_f["momento_mes"], errors="coerce").fillna(0).astype(int)
+│   │ 
+│   │ if janela == "Custom":
+│   │     mm = df_f["momento_mes"].dropna()
+│   │     mn, mx = (-24, 24) if mm.empty else (int(mm.min()), int(mm.max()))
+│   │ 
+│   │     # evita listas gigantescas por default
+│   │     before_default = list(range(-3, 0))
+│   │     after_default = list(range(1, 4))
+│   │ 
+│   │     before = st.multiselect(
+│   │         "Meses (Antes) – negativos",
+│   │         options=list(range(mn, 0)),
+│   │         default=[x for x in before_default if mn <= x <= -1],
+│   │         key="grp_before",
+│   │     )
+│   │     after = st.multiselect(
+│   │         "Meses (Depois) – positivos",
+│   │         options=list(range(1, mx + 1)),
+│   │         default=[x for x in after_default if 1 <= x <= mx],
+│   │         key="grp_after",
+│   │     )
+│   │ else:
+│   │     if tp is None or tp <= 0:
+│   │         st.warning("Grupo inválido para janela automática (esperado TP_XX com XX>=1).")
+│   │         st.stop()
+│   │     before = list(range(-tp, 0))
+│   │     after = list(range(1, tp + 1))
+│   │     st.caption(f"TP={tp} → Antes: {before} • Depois: {after}")
+│   │ 
+│   │ if not before or not after:
+│   │     st.warning("Janela inválida: selecione pelo menos 1 mês no Antes e 1 mês no Depois.")
+│   │     st.stop()
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Subconjunto do grupo + janela
+│   │ # ------------------------------------------------------------
+│   │ sub = df_f[df_f["grupos"].astype(str) == str(g_sel)].copy()
+│   │ if sub.empty:
+│   │     st.warning("Esse grupo não tem registros após filtros globais.")
+│   │     st.stop()
+│   │ 
+│   │ sub = sub[sub["momento_mes"].isin(list(before) + list(after))].copy()
+│   │ if sub.empty:
+│   │     st.warning("Esse grupo não tem registros dentro da janela escolhida.")
+│   │     st.stop()
+│   │ 
+│   │ # Reclassifica antes/depois conforme janela selecionada (sem depender do antes_depois original)
+│   │ sub.loc[sub["momento_mes"].isin(before), "antes_depois"] = "Antes"
+│   │ sub.loc[sub["momento_mes"].isin(after), "antes_depois"] = "Depois"
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Resumo do Grupo
+│   │ # ------------------------------------------------------------
+│   │ st.subheader("Resumo do Grupo (após filtros globais + janela)")
+│   │ 
+│   │ id_col = "__id__" if "__id__" in sub.columns else ("ID_PESSOA_USUARIO" if "ID_PESSOA_USUARIO" in sub.columns else None)
+│   │ if id_col is None:
+│   │     st.error("Não encontrei coluna de identificação (__id__ ou ID_PESSOA_USUARIO).")
+│   │     st.stop()
+│   │ 
+│   │ rows = []
+│   │ for lab in ["Antes", "Depois"]:
+│   │     part = sub[sub["antes_depois"] == lab]
+│   │     m = measures(part, id_col=id_col)
+│   │     rows.append({
+│   │         "Momento": lab,
+│   │         "Custos": m.get("custo", 0.0),
+│   │         "Qtde Usada": m.get("qtde_usada", 0.0),
+│   │         "N. Usuários": m.get("n_usuarios", 0),
+│   │         "Custo Médio Usuário": m.get("custo_medio_usuario", 0.0),
+│   │         "Custo Médio Unitário": m.get("custo_medio_unitario", 0.0),
+│   │         "N. Internamento": m.get("n_internamento", 0),
+│   │         "Custo Médio Internamento": m.get("custo_medio_internamento", 0.0),
+│   │     })
+│   │ 
+│   │ st.dataframe(pd.DataFrame(rows), use_container_width=True)
+│   │ 
+│   │ # Métricas rápidas
+│   │ def _safe(v):
+│   │     try:
+│   │         return float(v)
+│   │     except Exception:
+│   │         return 0.0
+│   │ 
+│   │ c_before = _safe(pd.DataFrame(rows).query("Momento=='Antes'")["Custos"].values[0])
+│   │ c_after = _safe(pd.DataFrame(rows).query("Momento=='Depois'")["Custos"].values[0])
+│   │ delta = c_after - c_before
+│   │ pct = (delta / c_before) if c_before else None
+│   │ 
+│   │ m1, m2, m3, m4 = st.columns(4)
+│   │ m1.metric("Custos Antes", f"R$ {c_before:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."))
+│   │ m2.metric("Custos Depois", f"R$ {c_after:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."))
+│   │ m3.metric("Δ (Depois − Antes)", f"R$ {delta:,.2f}".replace(",", "X").replace(".", ",").replace("X", "."))
+│   │ m4.metric("%", f"{pct*100:.1f}%" if pct is not None else "—")
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Drilldown
+│   │ # ------------------------------------------------------------
+│   │ st.subheader("Drilldown (custos por dimensão)")
+│   │ 
+│   │ c1, c2, c3 = st.columns(3)
+│   │ 
+│   │ with c1:
+│   │     if "agrupamento_assistencial" in sub.columns:
+│   │         agg = (
+│   │             sub.groupby(["antes_depois", "agrupamento_assistencial"], dropna=True)["custos_num"]
+│   │             .sum(min_count=1)
+│   │             .reset_index()
+│   │             .sort_values("custos_num", ascending=False)
+│   │         )
+│   │         st.dataframe(agg, use_container_width=True, height=350)
+│   │     else:
+│   │         st.info("Sem coluna de agrupamento assistencial mapeada.")
+│   │ 
+│   │ with c2:
+│   │     if "codigo_servico" in sub.columns:
+│   │         svc = (
+│   │             sub.groupby(["antes_depois", "codigo_servico"], dropna=True)["custos_num"]
+│   │             .sum(min_count=1)
+│   │             .reset_index()
+│   │             .sort_values("custos_num", ascending=False)
+│   │             .head(50)
+│   │         )
+│   │         st.dataframe(svc, use_container_width=True, height=350)
+│   │     else:
+│   │         st.info("Sem coluna de código de serviço mapeada.")
+│   │ 
+│   │ with c3:
+│   │     if "chv_internamento" in sub.columns:
+│   │         inte = (
+│   │             sub.groupby(["antes_depois", "chv_internamento"], dropna=True)["custos_num"]
+│   │             .sum(min_count=1)
+│   │             .reset_index()
+│   │             .sort_values("custos_num", ascending=False)
+│   │             .head(50)
+│   │         )
+│   │         st.dataframe(inte, use_container_width=True, height=350)
+│   │     else:
+│   │         st.info("Sem coluna de internamento mapeada.")
+│   │ 
+│   │ # ------------------------------------------------------------
+│   │ # Amostra
+│   │ # ------------------------------------------------------------
+│   │ st.subheader("Amostra (subconjunto aplicado)")
+│   │ st.dataframe(sub.head(200), use_container_width=True)
+│   │ 
+│   └────────────────
+│
+├── 📄 05_🔎_Beneficiário.py
+│   ┌─── CONTEÚDO ───
+│   │ # pages/05_🔎_Beneficiário.py
+│   │ from __future__ import annotations
+│   │ 
+│   │ import json
+│   │ from datetime import datetime
+│   │ from pathlib import Path
+│   │ from typing import Dict, Any, Tuple, Optional
+│   │ 
+│   │ import numpy as np
+│   │ import pandas as pd
+│   │ import streamlit as st
+│   │ import plotly.express as px
+│   │ import plotly.graph_objects as go
+│   │ 
+│   │ from src.state import init_state
+│   │ 
+│   │ 
+│   │ # ----------------------------
+│   │ # Helpers
+│   │ # ----------------------------
+│   │ def _now_tag() -> str:
+│   │     return datetime.now().strftime("%Y%m%d_%H%M%S")
+│   │ 
+│   │ 
+│   │ def _safe_int(x, default=0) -> int:
+│   │     try:
+│   │         if pd.isna(x):
+│   │             return default
+│   │         return int(x)
+│   │     except Exception:
+│   │         return default
+│   │ 
+│   │ 
+│   │ def _fmt_money(v: float) -> str:
+│   │     try:
+│   │         return f"R$ {float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+│   │     except Exception:
+│   │         return "R$ 0,00"
+│   │ 
+│   │ 
+│   │ def _derive_tp(user_df: pd.DataFrame) -> int:
+│   │     """
+│   │     TP (tempo de programa) do beneficiário.
+│   │     Prioridade:
+│   │       1) coluna tempo_programa (max)
+│   │       2) parse do campo grupos (TP_XX)
+│   │     """
+│   │     if "tempo_programa" in user_df.columns:
+│   │         s = pd.to_numeric(user_df["tempo_programa"], errors="coerce")
+│   │         if s.notna().any():
+│   │             return max(1, int(s.max()))
+│   │ 
+│   │     if "grupos" in user_df.columns:
+│   │         # ex.: TP_01, TP_12
+│   │         vals = user_df["grupos"].dropna().astype(str).unique().tolist()
+│   │         for v in vals:
+│   │             v2 = v.upper().strip()
+│   │             if v2.startswith("TP_"):
+│   │                 try:
+│   │                     return max(1, int(v2.split("_")[1]))
+│   │                 except Exception:
+│   │                     pass
+│   │ 
+│   │     return 1
+│   │ 
+│   │ 
+│   │ def _split_periods(user_df: pd.DataFrame, tp: int) -> Dict[str, pd.DataFrame]:
+│   │     """
+│   │     Retorna recortes:
+│   │       - dentro_antes: -tp..-1
+│   │       - dentro_depois: +1..+tp
+│   │       - dentro: união dos dois acima
+│   │       - momento_zero: 0
+│   │       - fora: < -tp ou > +tp  (momento zero fica separado)
+│   │     """
+│   │     df = user_df.copy()
+│   │ 
+│   │     if "momento_mes" not in df.columns:
+│   │         df["momento_mes"] = 0
+│   │ 
+│   │     mm = pd.to_numeric(df["momento_mes"], errors="coerce").fillna(0).astype(int)
+│   │ 
+│   │     dentro_antes = df[(mm <= -1) & (mm >= -tp)]
+│   │     dentro_depois = df[(mm >= 1) & (mm <= tp)]
+│   │     momento_zero = df[mm == 0]
+│   │     fora = df[(mm < -tp) | (mm > tp)]
+│   │ 
+│   │     dentro = pd.concat([dentro_antes, dentro_depois], ignore_index=True)
+│   │ 
+│   │     return {
+│   │         "dentro_antes": dentro_antes,
+│   │         "dentro_depois": dentro_depois,
+│   │         "dentro": dentro,
+│   │         "momento_zero": momento_zero,
+│   │         "fora": fora,
+│   │     }
+│   │ 
+│   │ 
+│   │ def _summary_av(df_antes: pd.DataFrame, df_depois: pd.DataFrame, id_col: str = "__id__") -> pd.DataFrame:
+│   │     """
+│   │     Resumo Antes vs Depois para um único beneficiário.
+│   │     """
+│   │     def _block(x: pd.DataFrame, momento: str) -> Dict[str, Any]:
+│   │         custos = float(pd.to_numeric(x.get("custos_num", 0), errors="coerce").fillna(0).sum())
+│   │         # usuarios com utilizacao: considera custo > 0 ou linhas > 0
+│   │         if id_col in x.columns:
+│   │             users_util = int(x.loc[pd.to_numeric(x.get("custos_num", 0), errors="coerce").fillna(0) > 0, id_col].nunique())
+│   │         else:
+│   │             users_util = 0
+│   │         base_total = int(x[id_col].nunique()) if id_col in x.columns else 1
+│   │         cm_user_util = (custos / users_util) if users_util > 0 else 0.0
+│   │         cm_users_total = (custos / base_total) if base_total > 0 else 0.0
+│   │         return {
+│   │             "Momento": momento,
+│   │             "Custos": custos,
+│   │             "N. Usuários com Utilizações": users_util,
+│   │             "Custo Médio Usuário (com utilização)": cm_user_util,
+│   │             "N. Usuários Base total": base_total,
+│   │             "Custo Médio Usuários Total": cm_users_total,
+│   │         }
+│   │ 
+│   │     a = _block(df_antes, "Antes")
+│   │     d = _block(df_depois, "Depois")
+│   │ 
+│   │     diff = {
+│   │         "Momento": "Diferença",
+│   │         "Custos": d["Custos"] - a["Custos"],
+│   │         "N. Usuários com Utilizações": d["N. Usuários com Utilizações"] - a["N. Usuários com Utilizações"],
+│   │         "Custo Médio Usuário (com utilização)": d["Custo Médio Usuário (com utilização)"] - a["Custo Médio Usuário (com utilização)"],
+│   │         "N. Usuários Base total": d["N. Usuários Base total"] - a["N. Usuários Base total"],
+│   │         "Custo Médio Usuários Total": d["Custo Médio Usuários Total"] - a["Custo Médio Usuários Total"],
+│   │     }
+│   │ 
+│   │     pct = {
+│   │         "Momento": "%",
+│   │         "Custos": (diff["Custos"] / a["Custos"]) if a["Custos"] else np.nan,
+│   │         "N. Usuários com Utilizações": (diff["N. Usuários com Utilizações"] / a["N. Usuários com Utilizações"]) if a["N. Usuários com Utilizações"] else np.nan,
+│   │         "Custo Médio Usuário (com utilização)": (diff["Custo Médio Usuário (com utilização)"] / a["Custo Médio Usuário (com utilização)"]) if a["Custo Médio Usuário (com utilização)"] else np.nan,
+│   │         "N. Usuários Base total": np.nan,
+│   │         "Custo Médio Usuários Total": (diff["Custo Médio Usuários Total"] / a["Custo Médio Usuários Total"]) if a["Custo Médio Usuários Total"] else np.nan,
+│   │     }
+│   │ 
+│   │     out = pd.DataFrame([a, d, diff, pct])
+│   │     return out
+│   │ 
+│   │ 
+│   │ def _drivers(before: pd.DataFrame, after: pd.DataFrame, by_cols, topn=12, value_col="custos_num") -> pd.DataFrame:
+│   │     """
+│   │     Tabela de drivers (antes/depois/delta/%delta) agregada por colunas.
+│   │     """
+│   │     def _agg(x: pd.DataFrame) -> pd.DataFrame:
+│   │         if x.empty:
+│   │             return pd.DataFrame(columns=list(by_cols) + ["custos", "qtde", "linhas"])
+│   │         custos = pd.to_numeric(x.get(value_col, 0), errors="coerce").fillna(0)
+│   │         qtde = pd.to_numeric(x.get("qtde_usada_num", 0), errors="coerce").fillna(0)
+│   │ 
+│   │         g = x.assign(_custos=custos, _qtde=qtde).groupby(list(by_cols), dropna=False).agg(
+│   │             custos=("_custos", "sum"),
+│   │             qtde=("_qtde", "sum"),
+│   │             linhas=("_custos", "size"),
+│   │         ).reset_index()
+│   │         return g
+│   │ 
+│   │     b = _agg(before).rename(columns={"custos": "custos_antes", "qtde": "qtde_antes", "linhas": "linhas_antes"})
+│   │     a = _agg(after).rename(columns={"custos": "custos_depois", "qtde": "qtde_depois", "linhas": "linhas_depois"})
+│   │ 
+│   │     out = b.merge(a, on=list(by_cols), how="outer")
+│   │     for c in ["custos_antes", "custos_depois", "qtde_antes", "qtde_depois", "linhas_antes", "linhas_depois"]:
+│   │         out[c] = pd.to_numeric(out[c], errors="coerce").fillna(0)
+│   │ 
+│   │     out["delta_custos"] = out["custos_depois"] - out["custos_antes"]
+│   │     out["delta_qtde"] = out["qtde_depois"] - out["qtde_antes"]
+│   │ 
+│   │     out["pct_delta_custos"] = np.where(out["custos_antes"] > 0, out["delta_custos"] / out["custos_antes"], np.nan)
+│   │     out["pct_delta_qtde"] = np.where(out["qtde_antes"] > 0, out["delta_qtde"] / out["qtde_antes"], np.nan)
+│   │ 
+│   │     out = out.sort_values("delta_custos", ascending=False)
+│   │ 
+│   │     # Top aumentos e top reduções
+│   │     top_up = out.head(topn)
+│   │     top_down = out.tail(topn).sort_values("delta_custos", ascending=True)
+│   │ 
+│   │     final = pd.concat([top_up, top_down], ignore_index=True)
+│   │     return final
+│   │ 
+│   │ 
+│   │ def _save_case_audit(store, pid: str, rid: str, payload: Dict[str, Any], tables: Dict[str, pd.DataFrame]):
+│   │     """
+│   │     Salva auditoria da investigação dentro da rodada atual:
+│   │       data/projects/<pid>/rounds/<rid>/audit/cases/<timestamp>_<id>/...
+│   │     """
+│   │     paths = store.round_paths(pid, rid)
+│   │     root = paths.audit / "cases" / f"{_now_tag()}_{str(payload.get('id','id'))}"
+│   │     root.mkdir(parents=True, exist_ok=True)
+│   │ 
+│   │     # json principal
+│   │     with open(root / "case.json", "w", encoding="utf-8") as f:
+│   │         json.dump(payload, f, ensure_ascii=False, indent=2, default=str)
+│   │ 
+│   │     # tabelas (parquet)
+│   │     for name, df in tables.items():
+│   │         if df is None:
+│   │             continue
+│   │         try:
+│   │             df.to_parquet(root / f"{name}.parquet", index=False)
+│   │         except Exception:
+│   │             # fallback csv
+│   │             df.to_csv(root / f"{name}.csv", index=False, encoding="utf-8")
+│   │ 
+│   │ 
+│   │ # ----------------------------
+│   │ # UI
+│   │ # ----------------------------
+│   │ init_state()
+│   │ 
+│   │ st.title("🔎 Beneficiário (Drill-down) — Antes vs Depois + Drivers")
+│   │ 
+│   │ store = st.session_state.get("store")
+│   │ cur = st.session_state.get("current", None)
+│   │ if store is None or cur is None or not cur.get("project_id") or not cur.get("round_id"):
+│   │     st.warning("Selecione um **Projeto/Rodada** na página 📁 Projetos.")
+│   │     st.stop()
+│   │ 
+│   │ pid, rid = cur["project_id"], cur["round_id"]
+│   │ 
+│   │ # Carrega base consolidada: primeiro da sessão; se não existir, tenta do disco
+│   │ df = st.session_state.get("consolidated_df", None)
+│   │ if df is None:
+│   │     outs = store.load_outputs(pid, rid)
+│   │     df = outs.get("consolidated_df")
+│   │ 
+│   │ if df is None or len(df) == 0:
+│   │     st.warning("Não encontrei a base consolidada desta rodada. Vá em 📊 Resultados e clique em **Rodar análise** (ou gere o consolidated.parquet).")
+│   │     st.stop()
+│   │ 
+│   │ # Garantir colunas numéricas esperadas
+│   │ if "custos_num" not in df.columns and "custos" in df.columns:
+│   │     df["custos_num"] = pd.to_numeric(df["custos"], errors="coerce").fillna(0)
+│   │ if "qtde_usada_num" not in df.columns and "QTDADE USADA" in df.columns:
+│   │     df["qtde_usada_num"] = pd.to_numeric(df["QTDADE USADA"], errors="coerce").fillna(0)
+│   │ if "momento_mes" in df.columns:
+│   │     df["momento_mes"] = pd.to_numeric(df["momento_mes"], errors="coerce").fillna(0).astype(int)
+│   │ else:
+│   │     df["momento_mes"] = 0
+│   │ 
+│   │ # Identificador
+│   │ id_candidates = [c for c in ["__id__", "ID_PESSOA_USUARIO", "ID_USUARIO"] if c in df.columns]
+│   │ if not id_candidates:
+│   │     st.error("Não encontrei colunas de identificação do beneficiário (__id__/ID_PESSOA_USUARIO/ID_USUARIO).")
+│   │     st.stop()
+│   │ 
+│   │ id_col = "__id__" if "__id__" in df.columns else id_candidates[0]
+│   │ name_col = "USUARIO" if "USUARIO" in df.columns else None
+│   │ 
+│   │ # Sidebar / filtros do indivíduo
+│   │ st.subheader("Seleção do beneficiário")
+│   │ 
+│   │ c1, c2 = st.columns([2, 1])
+│   │ 
+│   │ with c1:
+│   │     q = st.text_input(
+│   │         "Buscar por ID ou Nome",
+│   │         value="",
+│   │         placeholder="Ex.: 0810000004616301 ou AGATHA",
+│   │         key="ben_q",
+│   │     ).strip()
+│   │ 
+│   │ with c2:
+│   │     modo_base = st.selectbox(
+│   │         "Base para análise",
+│   │         options=["Dentro do período (metodologia)", "Fora do período", "Ambos (comparar)"],
+│   │         index=0,
+│   │         key="ben_modo_base",
+│   │     )
+│   │ 
+│   │ # lista de opções para selectbox (limitada pra performance)
+│   │ mini = df[[id_col] + ([name_col] if name_col else [])].drop_duplicates()
+│   │ mini[id_col] = mini[id_col].astype(str)
+│   │ 
+│   │ if name_col:
+│   │     mini[name_col] = mini[name_col].astype(str)
+│   │ 
+│   │ if q:
+│   │     if name_col:
+│   │         m = mini[id_col].str.contains(q, case=False, na=False) | mini[name_col].str.contains(q, case=False, na=False)
+│   │     else:
+│   │         m = mini[id_col].str.contains(q, case=False, na=False)
+│   │     mini2 = mini[m].head(2000)
+│   │ else:
+│   │     mini2 = mini.head(2000)
+│   │ 
+│   │ mini2 = mini2.sort_values(by=[name_col] if name_col else [id_col])
+│   │ 
+│   │ def _label(row):
+│   │     if name_col:
+│   │         return f"{row[id_col]} — {row[name_col]}"
+│   │     return f"{row[id_col]}"
+│   │ 
+│   │ options = mini2.apply(_label, axis=1).tolist()
+│   │ if not options:
+│   │     st.info("Nenhum beneficiário encontrado com esse filtro.")
+│   │     st.stop()
+│   │ 
+│   │ sel = st.selectbox("Escolha o beneficiário", options=options, key="ben_sel")
+│   │ 
+│   │ sel_id = sel.split(" — ")[0].strip()
+│   │ 
+│   │ user_df = df[df[id_col].astype(str) == str(sel_id)].copy()
+│   │ if user_df.empty:
+│   │     st.error("Não encontrei linhas para este beneficiário na base consolidada.")
+│   │     st.stop()
+│   │ 
+│   │ # TP individual
+│   │ tp = _derive_tp(user_df)
+│   │ 
+│   │ # Recortes (Dentro/Fora)
+│   │ parts = _split_periods(user_df, tp=tp)
+│   │ dentro_antes, dentro_depois = parts["dentro_antes"], parts["dentro_depois"]
+│   │ fora = parts["fora"]
+│   │ mz = parts["momento_zero"]
+│   │ 
+│   │ # Header do indivíduo
+│   │ nm = user_df[name_col].dropna().astype(str).iloc[0] if name_col and user_df[name_col].dropna().shape[0] else ""
+│   │ grp = user_df["grupos"].dropna().astype(str).iloc[0] if "grupos" in user_df.columns and user_df["grupos"].dropna().shape[0] else ""
+│   │ ativo = user_df["ativo_programa"].dropna().astype(str).iloc[0] if "ativo_programa" in user_df.columns and user_df["ativo_programa"].dropna().shape[0] else ""
+│   │ 
+│   │ st.caption(f"**ID:** `{sel_id}`  |  **Nome:** {nm or '-'}  |  **Grupo:** {grp or '-'}  |  **Ativo:** {ativo or '-'}  |  **TP (meses):** {tp}")
+│   │ 
+│   │ # ----------------------------
+│   │ # Resumo
+│   │ # ----------------------------
+│   │ st.divider()
+│   │ st.subheader("Resumo Antes vs Depois (por beneficiário)")
+│   │ 
+│   │ res_dentro = _summary_av(dentro_antes, dentro_depois, id_col=id_col)
+│   │ st.dataframe(res_dentro, use_container_width=True)
+│   │ 
+│   │ m1, m2, m3, m4 = st.columns(4)
+│   │ custos_a = float(res_dentro.loc[res_dentro["Momento"] == "Antes", "Custos"].values[0])
+│   │ custos_d = float(res_dentro.loc[res_dentro["Momento"] == "Depois", "Custos"].values[0])
+│   │ delta = custos_d - custos_a
+│   │ pct = (delta / custos_a) if custos_a else np.nan
+│   │ 
+│   │ m1.metric("Custos Antes (dentro)", _fmt_money(custos_a))
+│   │ m2.metric("Custos Depois (dentro)", _fmt_money(custos_d))
+│   │ m3.metric("Δ (Depois − Antes)", _fmt_money(delta))
+│   │ m4.metric("%", f"{(pct*100):.1f}%" if pd.notna(pct) else "—")
+│   │ 
+│   │ # Opcional: Fora do período
+│   │ if modo_base in ["Fora do período", "Ambos (comparar)"]:
+│   │     st.subheader("Resumo Fora do período (apenas contexto)")
+│   │     # Fora não tem antes/depois (é "fora"), então mostramos total e distribuição por momento
+│   │     total_fora = float(pd.to_numeric(fora.get("custos_num", 0), errors="coerce").fillna(0).sum())
+│   │     st.write(f"**Custo total fora do período (excluindo momento zero):** {_fmt_money(total_fora)}")
+│   │     if not fora.empty:
+│   │         g_f = fora.groupby("momento_mes")["custos_num"].sum().reset_index().sort_values("momento_mes")
+│   │         fig_f = px.bar(g_f, x="momento_mes", y="custos_num", title="Custos por Momento (Fora do período)")
+│   │         st.plotly_chart(fig_f, use_container_width=True)
+│   │     else:
+│   │         st.info("Sem registros fora do período para este beneficiário.")
+│   │ 
+│   │ # ----------------------------
+│   │ # Linha do tempo
+│   │ # ----------------------------
+│   │ st.divider()
+│   │ st.subheader("Linha do tempo (custos por Momento Mês)")
+│   │ 
+│   │ # ----------------------------
+│   │ # Linha do tempo (respeita base selecionada)
+│   │ # ----------------------------
+│   │ if modo_base == "Dentro do período (metodologia)":
+│   │     df_t = parts["dentro"].copy()
+│   │ elif modo_base == "Fora do período":
+│   │     df_t = parts["fora"].copy()
+│   │ else:
+│   │     # Ambos
+│   │     df_t = user_df.copy()
+│   │ 
+│   │ timeline = df_t.groupby("momento_mes").agg(
+│   │     custos=("custos_num", "sum"),
+│   │     qtde=("qtde_usada_num", "sum"),
+│   │     linhas=("custos_num", "size"),
+│   │ ).reset_index().sort_values("momento_mes")
+│   │ 
+│   │ 
+│   │ fig_t = go.Figure()
+│   │ fig_t.add_trace(go.Scatter(
+│   │     x=timeline["momento_mes"], y=timeline["custos"],
+│   │     mode="lines+markers", name="Custos"
+│   │ ))
+│   │ fig_t.update_layout(
+│   │     xaxis_title="Momento Mês",
+│   │     yaxis_title="Custos",
+│   │     height=380
+│   │ )
+│   │ st.plotly_chart(fig_t, use_container_width=True)
+│   │ 
+│   │ if not mz.empty:
+│   │     mz_total = float(pd.to_numeric(mz.get("custos_num", 0), errors="coerce").fillna(0).sum())
+│   │     st.caption(f"Momento zero (separado): {_fmt_money(mz_total)}")
+│   │ 
+│   │ # ----------------------------
+│   │ # Drivers
+│   │ # ----------------------------
+│   │ st.divider()
+│   │ st.subheader("Drivers (o que mais explica aumento/redução) — Dentro do período")
+│   │ 
+│   │ tabs = st.tabs(["Por Agrupamento Assistencial", "Por Agrup Estatístico", "Por Serviço", "Por CID", "Internamentos"])
+│   │ 
+│   │ with tabs[0]:
+│   │     if "agrupamento_assistencial" in user_df.columns:
+│   │         d = _drivers(dentro_antes, dentro_depois, by_cols=["agrupamento_assistencial"], topn=10)
+│   │         st.dataframe(d, use_container_width=True)
+│   │     else:
+│   │         st.info("Coluna agrupamento_assistencial não encontrada.")
+│   │ 
+│   │ with tabs[1]:
+│   │     cols = [c for c in ["AGRUP_ESTATISTICO_G", "GRUPO_ESTATISTICO_G"] if c in user_df.columns]
+│   │     if cols:
+│   │         d = _drivers(dentro_antes, dentro_depois, by_cols=[cols[0]], topn=12)
+│   │         st.dataframe(d, use_container_width=True)
+│   │     else:
+│   │         st.info("Colunas AGRUP_ESTATISTICO_G/GRUPO_ESTATISTICO_G não encontradas.")
+│   │ 
+│   │ with tabs[2]:
+│   │     if "descricao_servico" in user_df.columns:
+│   │         d = _drivers(dentro_antes, dentro_depois, by_cols=["descricao_servico"], topn=12)
+│   │         st.dataframe(d, use_container_width=True)
+│   │ 
+│   │         # novos / sumiram
+│   │         bset = set(dentro_antes["descricao_servico"].dropna().astype(str).str.upper().unique())
+│   │         aset = set(dentro_depois["descricao_servico"].dropna().astype(str).str.upper().unique())
+│   │         novos = sorted(list(aset - bset))[:40]
+│   │         sumiram = sorted(list(bset - aset))[:40]
+│   │ 
+│   │         cA, cB = st.columns(2)
+│   │         with cA:
+│   │             st.caption("Serviços que aparecem **só no Depois** (amostra)")
+│   │             st.write(novos if novos else "—")
+│   │         with cB:
+│   │             st.caption("Serviços que aparecem **só no Antes** (amostra)")
+│   │             st.write(sumiram if sumiram else "—")
+│   │     else:
+│   │         st.info("Coluna descricao_servico não encontrada.")
+│   │ 
+│   │ with tabs[3]:
+│   │     if "CODIGO_CID" in user_df.columns:
+│   │         # Junta CID + descrição se existir
+│   │         if "DESCRICAO_CID" in user_df.columns:
+│   │             tmp_b = dentro_antes.copy()
+│   │             tmp_a = dentro_depois.copy()
+│   │             tmp_b["CID"] = tmp_b["CODIGO_CID"].astype(str) + " — " + tmp_b["DESCRICAO_CID"].astype(str)
+│   │             tmp_a["CID"] = tmp_a["CODIGO_CID"].astype(str) + " — " + tmp_a["DESCRICAO_CID"].astype(str)
+│   │             d = _drivers(tmp_b, tmp_a, by_cols=["CID"], topn=12)
+│   │         else:
+│   │             d = _drivers(dentro_antes, dentro_depois, by_cols=["CODIGO_CID"], topn=12)
+│   │ 
+│   │         st.dataframe(d, use_container_width=True)
+│   │     else:
+│   │         st.info("Coluna CODIGO_CID não encontrada.")
+│   │ 
+│   │ with tabs[4]:
+│   │     if "chv_internamento" in user_df.columns:
+│   │         iu = user_df[user_df["chv_internamento"].notna()].copy()
+│   │         if iu.empty:
+│   │             st.info("Sem internamentos vinculados (chv_internamento) para este beneficiário.")
+│   │         else:
+│   │             # resumo por internamento
+│   │             iu["DATA INTERNAÇÃO"] = iu.get("DATA INTERNAÇÃO", pd.Series([None]*len(iu)))
+│   │             iu["DATA ALTA"] = iu.get("DATA ALTA", pd.Series([None]*len(iu)))
+│   │ 
+│   │             g = iu.groupby("chv_internamento").agg(
+│   │                 custos=("custos_num", "sum"),
+│   │                 linhas=("custos_num", "size"),
+│   │                 dt_int=("DATA INTERNAÇÃO", "min"),
+│   │                 dt_alta=("DATA ALTA", "max"),
+│   │                 momento_min=("momento_mes", "min"),
+│   │                 momento_max=("momento_mes", "max"),
+│   │             ).reset_index().sort_values("custos", ascending=False)
+│   │ 
+│   │             st.dataframe(g, use_container_width=True)
+│   │ 
+│   │             # detalhar um internamento
+│   │             sel_int = st.selectbox(
+│   │                 "Detalhar internamento (chave)",
+│   │                 options=g["chv_internamento"].astype(str).tolist(),
+│   │                 key="ben_int_sel",
+│   │             )
+│   │             det = iu[iu["chv_internamento"].astype(str) == str(sel_int)].copy()
+│   │             det = det.sort_values(["atendimento_dt"] if "atendimento_dt" in det.columns else ["momento_mes"])
+│   │ 
+│   │             st.caption("Top serviços dentro do internamento (por custo)")
+│   │             if "descricao_servico" in det.columns:
+│   │                 top_srv = det.groupby("descricao_servico")["custos_num"].sum().sort_values(ascending=False).head(30).reset_index()
+│   │                 st.dataframe(top_srv, use_container_width=True)
+│   │             st.caption("Amostra de linhas do internamento")
+│   │             st.dataframe(det.head(200), use_container_width=True)
+│   │     else:
+│   │         st.info("Coluna chv_internamento não encontrada.")
+│   │ 
+│   │ [ ... CONTEÚDO TRUNCADO APÓS 500 LINHAS ... ]
+│   └────────────────
+│
+├── 📄 06_🚨_Outliers.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ import pandas as pd
+│   │ from src.state import init_state
+│   │ from src.outliers import detect_outliers_user_cost, explain_outlier
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("🚨 Outliers (quem são e por quê)")
+│   │ 
+│   │ df = st.session_state.consolidated_df
+│   │ if df is None:
+│   │     st.warning("Primeiro rode a análise em **Resultados**.")
+│   │     st.stop()
+│   │ 
+│   │ method = st.selectbox("Método", options=["iqr", "mad"], index=0)
+│   │ k = st.slider("Sensibilidade (k)", min_value=1.0, max_value=5.0, value=1.5, step=0.1)
+│   │ 
+│   │ out = detect_outliers_user_cost(df, method=method, k=k)
+│   │ st.session_state.outliers_df = out
+│   │ 
+│   │ st.subheader("Lista de outliers (custo total por beneficiário)")
+│   │ st.dataframe(out.head(300), use_container_width=True)
+│   │ 
+│   │ only = out[out["is_outlier"] == True].copy()
+│   │ if only.empty:
+│   │     st.info("Nenhum outlier detectado com os parâmetros atuais.")
+│   │     st.stop()
+│   │ 
+│   │ options = (
+│   │     only["__id__"]
+│   │     .dropna()
+│   │     .astype(str)
+│   │     .drop_duplicates()
+│   │     .tolist()
+│   │ )
+│   │ 
+│   │ st.subheader("Explicação do outlier selecionado")
+│   │ user_id = st.selectbox("Selecione um outlier", options=options, key="outlier_user_select")
+│   │ 
+│   │ exp = explain_outlier(df, user_id)
+│   │ if not exp:
+│   │     st.warning("Não foi possível gerar explicação.")
+│   │     st.stop()
+│   │ 
+│   │ tab1, tab2, tab3, tab4 = st.tabs(
+│   │     ["Top itens (linhas)", "Por Agrupamento", "Por Serviço", "Por Internamento"]
+│   │ )
+│   │ 
+│   │ def _df_to_csv_bytes(dfx: pd.DataFrame) -> bytes:
+│   │     return dfx.to_csv(index=False).encode("utf-8")
+│   │ 
+│   │ with tab1:
+│   │     st.markdown("**Top itens de custo (linhas)**")
+│   │ 
+│   │     top_itens = exp.get("top_itens")
+│   │     if isinstance(top_itens, pd.DataFrame) and not top_itens.empty:
+│   │         # ✅ Evita o grid interativo do Streamlit (fonte do clientWidth null)
+│   │         view = top_itens.copy()
+│   │ 
+│   │         # Garantir que tudo seja serializável/estável para render
+│   │         for c in view.columns:
+│   │             if pd.api.types.is_datetime64_any_dtype(view[c]):
+│   │                 view[c] = view[c].dt.strftime("%d/%m/%Y")
+│   │         view = view.fillna("")
+│   │ 
+│   │         # Tabela estática (muito mais estável)
+│   │         st.table(view)
+│   │ 
+│   │         st.download_button(
+│   │             "Baixar Top itens (CSV)",
+│   │             data=_df_to_csv_bytes(top_itens),
+│   │             file_name=f"outlier_{user_id}_top_itens.csv",
+│   │             mime="text/csv"
+│   │         )
+│   │     else:
+│   │         st.info("Sem dados para exibir.")
+│   │ 
+│   │ with tab2:
+│   │     st.markdown("**Top por Agrupamento Assistencial**")
+│   │     t = exp.get("top_agrupamento")
+│   │     if isinstance(t, pd.DataFrame) and not t.empty:
+│   │         st.dataframe(t, use_container_width=True)
+│   │     else:
+│   │         st.info("Sem coluna de agrupamento assistencial (ou sem dados).")
+│   │ 
+│   │ with tab3:
+│   │     st.markdown("**Top por Serviço**")
+│   │     t = exp.get("top_servico")
+│   │     if isinstance(t, pd.DataFrame) and not t.empty:
+│   │         st.dataframe(t, use_container_width=True)
+│   │     else:
+│   │         st.info("Sem coluna de serviço (ou sem dados).")
+│   │ 
+│   │ with tab4:
+│   │     st.markdown("**Top por Internamento**")
+│   │     t = exp.get("top_internamento")
+│   │     if isinstance(t, pd.DataFrame) and not t.empty:
+│   │         st.dataframe(t, use_container_width=True)
+│   │     else:
+│   │         st.info("Sem coluna de internamento (ou sem dados).")
+│   │ 
+│   └────────────────
+│
+├── 📄 07_📤_Exportar.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ import pandas as pd
+│   │ from src.state import init_state
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("📤 Exportar")
+│   │ 
+│   │ df = st.session_state.consolidated_df
+│   │ if df is None:
+│   │     st.warning("Primeiro rode a análise em **Resultados**.")
+│   │     st.stop()
+│   │ 
+│   │ def to_csv_bytes(dataframe: pd.DataFrame) -> bytes:
+│   │     return dataframe.to_csv(index=False).encode("utf-8")
+│   │ 
+│   │ st.download_button(
+│   │     "Baixar base consolidada (CSV)",
+│   │     data=to_csv_bytes(df),
+│   │     file_name="base_consolidada.csv",
+│   │     mime="text/csv"
+│   │ )
+│   │ 
+│   │ if st.session_state.outliers_df is not None:
+│   │     st.download_button(
+│   │         "Baixar outliers (CSV)",
+│   │         data=to_csv_bytes(st.session_state.outliers_df),
+│   │         file_name="outliers.csv",
+│   │         mime="text/csv"
+│   │     )
+│   │ 
+│   └────────────────
+│
+├── 📄 08_📈_Comparar_Rodadas.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ import pandas as pd
+│   │ import plotly.express as px
+│   │ from src.state import init_state
+│   │ 
+│   │ init_state()
+│   │ 
+│   │ st.title("📈 Comparar Rodadas (Dentro x Fora)")
+│   │ 
+│   │ pid = st.session_state.active_project_id
+│   │ rid = st.session_state.active_round_id
+│   │ store = st.session_state.store
+│   │ 
+│   │ if not pid:
+│   │     st.warning("Selecione um projeto em **📁 Projetos**.")
+│   │     st.stop()
+│   │ 
+│   │ rounds = store.list_rounds(pid)
+│   │ if len(rounds) < 2:
+│   │     st.info("Você precisa de pelo menos **2 rodadas** no projeto para comparar.")
+│   │     st.stop()
+│   │ 
+│   │ labels = [f"{r['name']} • ({r['round_id']}) • {r.get('competencia','')}" for r in rounds]
+│   │ rid_by = {lab: r["round_id"] for lab, r in zip(labels, rounds)}
+│   │ 
+│   │ c1, c2 = st.columns(2)
+│   │ with c1:
+│   │     a_lab = st.selectbox("Rodada A", options=labels, index=max(0, len(labels) - 2))
+│   │ with c2:
+│   │     b_lab = st.selectbox("Rodada B", options=labels, index=max(0, len(labels) - 1))
+│   │ 
+│   │ rid_a = rid_by[a_lab]
+│   │ rid_b = rid_by[b_lab]
+│   │ 
+│   │ outs_a = store.load_outputs(pid, rid_a)
+│   │ outs_b = store.load_outputs(pid, rid_b)
+│   │ 
+│   │ def _show_section(title: str, df_a: pd.DataFrame | None, df_b: pd.DataFrame | None):
+│   │     st.subheader(title)
+│   │ 
+│   │     if df_a is None or df_b is None:
+│   │         st.warning("Faltam outputs nesta rodada. Abra **Resultados** e rode para gerar os resumos.")
+│   │         return
+│   │ 
+│   │     c1, c2 = st.columns(2)
+│   │     with c1:
+│   │         st.markdown("**Rodada A**")
+│   │         st.dataframe(df_a, use_container_width=True)
+│   │         try:
+│   │             fig = px.bar(df_a[df_a["Momento"].isin(["Antes","Depois"])], x="Momento", y="Custos")
+│   │             st.plotly_chart(fig, use_container_width=True)
+│   │         except Exception:
+│   │             pass
+│   │ 
+│   │     with c2:
+│   │         st.markdown("**Rodada B**")
+│   │         st.dataframe(df_b, use_container_width=True)
+│   │         try:
+│   │             fig = px.bar(df_b[df_b["Momento"].isin(["Antes","Depois"])], x="Momento", y="Custos")
+│   │             st.plotly_chart(fig, use_container_width=True)
+│   │         except Exception:
+│   │             pass
+│   │ 
+│   │     # Delta simples
+│   │     try:
+│   │         a = df_a.set_index("Momento")["Custos"]
+│   │         b = df_b.set_index("Momento")["Custos"]
+│   │         delta = (b - a).reset_index()
+│   │         delta.columns = ["Momento", "Delta_Custos (B - A)"]
+│   │         st.markdown("**Diferença (B - A)**")
+│   │         st.dataframe(delta, use_container_width=True)
+│   │     except Exception:
+│   │         pass
+│   │ 
+│   │ _show_section("📌 DENTRO do período (metodologia)", outs_a.get("resumo_dentro"), outs_b.get("resumo_dentro"))
+│   │ _show_section("📌 FORA do período (auditoria)", outs_a.get("resumo_fora"), outs_b.get("resumo_fora"))
+│   │ 
+│   └────────────────
+│
+
+--------------------------------------------------
+
+📁 src
+│
+├── 📄 compute.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ import math
+│   │ import pandas as pd
+│   │ import numpy as np
+│   │ from dateutil.relativedelta import relativedelta
+│   │ 
+│   │ NOT_ELIGIBLE = "DATA DE INCLUSÃO NÃO PERMITE CÁLCULO ANTES E DEPOIS"
+│   │ 
+│   │ def _parse_date_series(s: pd.Series) -> pd.Series:
+│   │     s2 = s.copy()
+│   │     s2 = s2.replace({"": None, " ": None, "nan": None, "NaN": None})
+│   │     return pd.to_datetime(s2, errors="coerce", dayfirst=True, infer_datetime_format=True)
+│   │ 
+│   │ def months_diff(a: pd.Timestamp, b: pd.Timestamp) -> int:
+│   │     # Diferença em competências (mês/ano): b - a
+│   │     return (b.year - a.year) * 12 + (b.month - a.month)
+│   │ 
+│   │ def compute_ultima_competencia_ref(last_competencia: pd.Timestamp) -> pd.Timestamp:
+│   │     """
+│   │     Normaliza a última competência informada para o 1º dia do mês.
+│   │     Ex.: 2025-11-30 -> 2025-11-01
+│   │     """
+│   │     return pd.Timestamp(year=last_competencia.year, month=last_competencia.month, day=1)
+│   │ 
+│   │ def compute_tempo_programa(df_benef: pd.DataFrame, ultima_comp_ref: pd.Timestamp) -> pd.DataFrame:
+│   │     """
+│   │     Nova regra (aprovada):
+│   │     - Para ATIVOS: fim = ULTIMA_COMPETENCIA_REF (sem -1)
+│   │       elegível se mês_inclusão < fim  => TP >= 1
+│   │     - Para INATIVOS: fim = mês_inativação
+│   │       elegível se mês_inclusão < mês_inativação => TP >= 1
+│   │     """
+│   │     df = df_benef.copy()
+│   │ 
+│   │     di = _parse_date_series(df.get("data_inclusao"))
+│   │     df["data_inclusao_dt"] = di
+│   │ 
+│   │     if "data_inativacao" in df.columns:
+│   │         din = _parse_date_series(df.get("data_inativacao"))
+│   │     else:
+│   │         din = pd.Series([pd.NaT] * len(df))
+│   │     df["data_inativacao_dt"] = din
+│   │ 
+│   │     di_m = di.dt.to_period("M").dt.to_timestamp()
+│   │     din_m = din.dt.to_period("M").dt.to_timestamp()
+│   │ 
+│   │     fim_ref = pd.Timestamp(year=ultima_comp_ref.year, month=ultima_comp_ref.month, day=1)
+│   │ 
+│   │     tempo = []
+│   │     status = []
+│   │     for i in range(len(df)):
+│   │         if pd.isna(di_m.iloc[i]):
+│   │             tempo.append(np.nan)
+│   │             status.append("SEM DATA INCLUSÃO")
+│   │             continue
+│   │ 
+│   │         inc = di_m.iloc[i]
+│   │ 
+│   │         # Se tem inativação, o fim é a competência da inativação
+│   │         if not pd.isna(din_m.iloc[i]):
+│   │             fim = din_m.iloc[i]
+│   │             # precisa ter pelo menos 1 mês completo comparável => inc < fim
+│   │             if inc >= fim:
+│   │                 tempo.append(np.nan)
+│   │                 status.append(NOT_ELIGIBLE)
+│   │                 continue
+│   │             tempo.append(months_diff(inc, fim))
+│   │             status.append("OK")
+│   │             continue
+│   │ 
+│   │         # Ativo: fim = ultima competência de referência (sem -1)
+│   │         if inc >= fim_ref:
+│   │             tempo.append(np.nan)
+│   │             status.append(NOT_ELIGIBLE)
+│   │             continue
+│   │ 
+│   │         tempo.append(months_diff(inc, fim_ref))
+│   │         status.append("OK")
+│   │ 
+│   │     df["tempo_programa"] = tempo
+│   │     df["tempo_programa_status"] = status
+│   │ 
+│   │     def grupo(tp, ok):
+│   │         if ok != "OK" or pd.isna(tp):
+│   │             return "Não Elegível"
+│   │         tp = int(tp)
+│   │         # Cada tempo vira um grupo (coorte por duração)
+│   │         return f"TP_{tp:02d}"
+│   │ 
+│   │     df["grupos"] = [grupo(tp, ok) for tp, ok in zip(df["tempo_programa"], df["tempo_programa_status"])]
+│   │     df["ano_entrada_programa"] = df["data_inclusao_dt"].dt.year.apply(lambda y: f"Inclusão em: {int(y)}" if not pd.isna(y) else "")
+│   │     df["ativo_programa"] = df["data_inativacao_dt"].apply(lambda x: "Ativo" if pd.isna(x) else "Inativo")
+│   │     return df
+│   │ 
+│   │ def compute_momento_mes(df: pd.DataFrame) -> pd.DataFrame:
+│   │     df = df.copy()
+│   │     att = _parse_date_series(df.get("atendimento"))
+│   │     df["atendimento_dt"] = att
+│   │ 
+│   │     inc = df.get("data_inclusao_dt")
+│   │     if inc is None:
+│   │         inc = _parse_date_series(df.get("data_inclusao"))
+│   │         df["data_inclusao_dt"] = inc
+│   │ 
+│   │     momento = []
+│   │     antes_depois = []
+│   │     for a, i in zip(att, inc):
+│   │         if pd.isna(a) or pd.isna(i):
+│   │             momento.append(np.nan)
+│   │             antes_depois.append("")
+│   │             continue
+│   │ 
+│   │         if a.year == i.year and a.month == i.month:
+│   │             m = 0
+│   │         else:
+│   │             days = (a - i).days
+│   │             m = 0 if days == 0 else int(math.copysign(math.ceil(abs(days) / 30.0), days))
+│   │ 
+│   │         momento.append(m)
+│   │ 
+│   │         if m == 0:
+│   │             antes_depois.append("Momento zero")
+│   │         elif m < 0:
+│   │             antes_depois.append("Antes")
+│   │         else:
+│   │             antes_depois.append("Depois")
+│   │ 
+│   │     df["momento_mes"] = momento
+│   │     df["antes_depois"] = antes_depois
+│   │     return df
+│   │ 
+│   │ def consolidate(benef: pd.DataFrame, ficha: pd.DataFrame, id_col_benef: str, id_col_ficha: str) -> pd.DataFrame:
+│   │     b = benef.copy()
+│   │     f = ficha.copy()
+│   │ 
+│   │     if id_col_benef not in b.columns:
+│   │         raise ValueError(f"Identificador não encontrado na base de beneficiários: {id_col_benef}")
+│   │     if id_col_ficha not in f.columns:
+│   │         raise ValueError(f"Identificador não encontrado na ficha médica: {id_col_ficha}")
+│   │ 
+│   │     b["__id__"] = b[id_col_benef].astype(str).str.strip()
+│   │     f["__id__"] = f[id_col_ficha].astype(str).str.strip()
+│   │ 
+│   │     cols_from_b = [
+│   │         "__id__", "data_inclusao_dt", "data_inativacao_dt",
+│   │         "tempo_programa", "tempo_programa_status", "grupos",
+│   │         "ano_entrada_programa", "ativo_programa"
+│   │     ]
+│   │     cols_from_b = [c for c in cols_from_b if c in b.columns]
+│   │     return f.merge(b[cols_from_b], on="__id__", how="left")
+│   │ 
+│   └────────────────
+│
+├── 📄 filters.py
+│   ┌─── CONTEÚDO ───
+│   │ # src/filters.py
+│   │ from __future__ import annotations
+│   │ from typing import Dict, Any, Tuple
+│   │ import pandas as pd
+│   │ 
+│   │ def apply_global_filters(df: pd.DataFrame, filters: Dict[str, Any]) -> pd.DataFrame:
+│   │     if df is None or df.empty:
+│   │         return df
+│   │ 
+│   │     out = df.copy()
+│   │ 
+│   │     # listas
+│   │     if filters.get("sel_grupos") and "grupos" in out.columns:
+│   │         out = out[out["grupos"].isin(filters["sel_grupos"])]
+│   │ 
+│   │     if filters.get("sel_ativo") and "ativo_programa" in out.columns:
+│   │         out = out[out["ativo_programa"].isin(filters["sel_ativo"])]
+│   │ 
+│   │     if filters.get("sel_anos") and "ano_entrada_programa" in out.columns:
+│   │         out = out[out["ano_entrada_programa"].isin(filters["sel_anos"])]
+│   │ 
+│   │     if filters.get("sel_agrup") and "agrupamento_assistencial" in out.columns:
+│   │         out = out[out["agrupamento_assistencial"].isin(filters["sel_agrup"])]
+│   │ 
+│   │     # range
+│   │     if filters.get("momento_range") and "momento_mes" in out.columns:
+│   │         a, b = filters["momento_range"]
+│   │         out = out[(out["momento_mes"] >= a) & (out["momento_mes"] <= b)]
+│   │ 
+│   │     # boolean
+│   │     if filters.get("incluir_momento_zero") is False and "momento_mes" in out.columns:
+│   │         out = out[out["momento_mes"] != 0]
+│   │ 
+│   │     # periodo_calc (se existir essa lógica na sua base)
+│   │     # Ex.: "Dentro do período" vs "Fora do período" depende do TP por pessoa.
+│   │     # Se você quiser aplicar isso aqui também, precisa do TP por linha.
+│   │     # (posso te entregar essa função também se você confirmar a regra atual.)
+│   │ 
+│   │     return out
+│   │ 
+│   └────────────────
+│
+├── 📄 io.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ import pandas as pd
+│   │ 
+│   │ def read_table(uploaded_file) -> pd.DataFrame:
+│   │     name = uploaded_file.name.lower()
+│   │     if name.endswith(".csv"):
+│   │         try:
+│   │             return pd.read_csv(uploaded_file, sep=";", dtype=str)
+│   │         except Exception:
+│   │             return pd.read_csv(uploaded_file, sep=",", dtype=str)
+│   │     if name.endswith(".xlsx") or name.endswith(".xls"):
+│   │         return pd.read_excel(uploaded_file, dtype=str)
+│   │     raise ValueError("Formato não suportado. Use .csv ou .xlsx")
+│   │ 
+│   └────────────────
+│
+├── 📄 mapping.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ import re
+│   │ from typing import Dict, List, Tuple
+│   │ from rapidfuzz import fuzz, process
+│   │ 
+│   │ BENEF_CONCEPTS = {
+│   │     "identifier": [
+│   │         "id_pessoa", "id pessoa", "cpf", "cpf_u", "id_usuario", "matricula", "carteirinha", "beneficiario",
+│   │         "cpf_u", "carteirinha"
+│   │     ],
+│   │     "data_inclusao": [
+│   │         "data inclusao", "data inclusão", "inclusao", "entrada", "dt inclusao", "data_entrada",
+│   │         "data inclusao", "data inclusao "
+│   │     ],
+│   │     "data_inativacao": [
+│   │         "data inativacao", "data inativação", "inativacao", "dt inativacao", "data exclusao", "exclusao",
+│   │         "data inativacao", "data inativacao "
+│   │     ],
+│   │ }
+│   │ 
+│   │ FICHA_CONCEPTS = {
+│   │     "identifier": [
+│   │         "id_pessoa", "id pessoa", "cpf", "cpf_u", "id_usuario", "beneficiario",
+│   │         "id_pessoa_usuario", "id_usuario", "cpf_u"
+│   │     ],
+│   │     "atendimento": ["atendimento", "data atendimento", "dt atendimento", "data_evento", "data evento", "atendimento"],
+│   │     "custos": ["custos", "custo", "valor", "valor_total", "vlr", "valor guia", "custos"],
+│   │     "qtde_usada": ["qtde usada", "qtd usada", "quantidade", "qtde", "qtd", "qtde_usada", "qtdade usada", "qtdade_usada"],
+│   │     "chv_internamento": ["chv_internamento", "internamento", "id internamento", "chv internamento", "chave internamento", "chv_internamento"],
+│   │     "agrupamento_assistencial": ["agrupamento_assistencial_g", "agrupamento assistencial", "tipo atendimento", "grupo assistencial", "agrup_assistencial_g"],
+│   │     "codigo_servico": ["codigo_servico", "código serviço", "cod servico", "procedimento", "tuss", "cod_procedimento", "codigo_servico"],
+│   │     "descricao_servico": ["descricao_servico", "descrição serviço", "descricao", "procedimento_desc", "nome_servico", "servico", "serviço"],
+│   │ }
+│   │ 
+│   │ def _norm(s: str) -> str:
+│   │     s = s.strip().lower()
+│   │     s = re.sub(r"\s+", " ", s)
+│   │     s = re.sub(r"[^a-z0-9_ çãáàâéêíóôõúü/-]", "", s)
+│   │     return s
+│   │ 
+│   │ def suggest_mapping(columns: List[str], concepts: Dict[str, List[str]], limit: int = 5) -> Dict[str, List[Tuple[str, int]]]:
+│   │     cols_norm = {_norm(c): c for c in columns}
+│   │     keys = list(cols_norm.keys())
+│   │ 
+│   │     out: Dict[str, List[Tuple[str, int]]] = {}
+│   │     for concept, synonyms in concepts.items():
+│   │         candidates = []
+│   │         for syn in synonyms:
+│   │             syn_n = _norm(syn)
+│   │             matches = process.extract(syn_n, keys, scorer=fuzz.WRatio, limit=limit)
+│   │             for k, score, _ in matches:
+│   │                 candidates.append((cols_norm[k], int(score)))
+│   │         best = {}
+│   │         for col, score in candidates:
+│   │             best[col] = max(best.get(col, 0), score)
+│   │         out[concept] = sorted(best.items(), key=lambda x: x[1], reverse=True)[:limit]
+│   │     return out
+│   │ 
+│   │ def apply_mapping(df, mapping: Dict[str, str]):
+│   │     inv = {v: k for k, v in mapping.items() if v}
+│   │     return df.rename(columns=inv)
+│   │ 
+│   └────────────────
+│
+├── 📄 metrics.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ import pandas as pd
+│   │ import numpy as np
+│   │ 
+│   │ def _to_numeric(s: pd.Series) -> pd.Series:
+│   │     s = s.astype(str).str.replace(r"[^0-9,\.-]", "", regex=True)
+│   │     has_comma = s.str.contains(",")
+│   │     has_dot = s.str.contains("\.")
+│   │     s2 = s.copy()
+│   │     s2.loc[has_comma & ~has_dot] = s2.loc[has_comma & ~has_dot].str.replace(",", ".", regex=False)
+│   │     return pd.to_numeric(s2, errors="coerce")
+│   │ 
+│   │ def ensure_numeric_cols(df: pd.DataFrame) -> pd.DataFrame:
+│   │     out = df.copy()
+│   │     out["custos_num"] = _to_numeric(out["custos"]) if "custos" in out.columns else np.nan
+│   │     out["qtde_usada_num"] = _to_numeric(out["qtde_usada"]).fillna(1) if "qtde_usada" in out.columns else 1
+│   │     return out
+│   │ 
+│   │ def measures(df: pd.DataFrame, id_col: str = "__id__") -> dict:
+│   │     df = ensure_numeric_cols(df)
+│   │     custos = df["custos_num"]
+│   │     qtd = df["qtde_usada_num"]
+│   │     n_users = df[id_col].nunique(dropna=True)
+│   │ 
+│   │     out = {
+│   │         "custo": float(custos.sum(skipna=True)),
+│   │         "qtde_usada": float(qtd.sum(skipna=True)),
+│   │         "n_usuarios": int(n_users),
+│   │         "custo_medio_unitario": float(custos.sum(skipna=True) / qtd.sum(skipna=True)) if qtd.sum(skipna=True) else None,
+│   │         "media_utilizacao_usuario": float(qtd.sum(skipna=True) / n_users) if n_users else None,
+│   │         "custo_medio_usuario": float(custos.sum(skipna=True) / n_users) if n_users else None,
+│   │         "n_internamento": None,
+│   │         "custo_medio_internamento": None,
+│   │         "media_internamento_usuario": None,
+│   │     }
+│   │ 
+│   │     if "chv_internamento" in df.columns:
+│   │         n_int = df["chv_internamento"].nunique(dropna=True)
+│   │         out["n_internamento"] = int(n_int)
+│   │         out["custo_medio_internamento"] = float(out["custo"] / n_int) if n_int else None
+│   │         out["media_internamento_usuario"] = float(n_int / n_users) if n_users else None
+│   │ 
+│   │     return out
+│   │ 
+│   │ def pivot_antes_depois(df: pd.DataFrame, base_total_users: int | None = None, id_col: str = "__id__") -> pd.DataFrame:
+│   │     keep = df[df["antes_depois"].isin(["Antes", "Depois"])].copy()
+│   │ 
+│   │     rows = []
+│   │     for label in ["Antes", "Depois"]:
+│   │         part = keep[keep["antes_depois"] == label]
+│   │         m = measures(part, id_col=id_col)
+│   │         n_total = base_total_users
+│   │         custo_medio_total = (m["custo"] / n_total) if (n_total and n_total > 0) else None
+│   │         rows.append({
+│   │             "Momento": label,
+│   │             "Custos": m["custo"],
+│   │             "N. Usuários com Utilizações": m["n_usuarios"],
+│   │             "Custo Médio Usuário (com utilização)": m["custo_medio_usuario"],
+│   │             "N. Usuários Base total": n_total,
+│   │             "Custo Médio Usuários Total": custo_medio_total,
+│   │         })
+│   │ 
+│   │     out = pd.DataFrame(rows)
+│   │ 
+│   │     if len(out) == 2:
+│   │         diff = out.iloc[1].copy()
+│   │         diff["Momento"] = "Diferença"
+│   │         for c in ["Custos", "N. Usuários com Utilizações", "Custo Médio Usuário (com utilização)", "Custo Médio Usuários Total"]:
+│   │             diff[c] = out.iloc[1][c] - out.iloc[0][c] if pd.notna(out.iloc[0][c]) and pd.notna(out.iloc[1][c]) else None
+│   │         diff["N. Usuários Base total"] = 0 if out.iloc[0]["N. Usuários Base total"] == out.iloc[1]["N. Usuários Base total"] else None
+│   │ 
+│   │         pct = out.iloc[1].copy()
+│   │         pct["Momento"] = "%"
+│   │         for c in ["Custos", "N. Usuários com Utilizações", "Custo Médio Usuário (com utilização)", "Custo Médio Usuários Total"]:
+│   │             denom = out.iloc[0][c]
+│   │             pct[c] = (out.iloc[1][c] / denom - 1.0) if denom not in (None, 0, np.nan) and pd.notna(denom) else None
+│   │         pct["N. Usuários Base total"] = 0.0
+│   │ 
+│   │         out = pd.concat([out, pd.DataFrame([diff, pct])], ignore_index=True)
+│   │ 
+│   │     return out
+│   │ 
+│   └────────────────
+│
+├── 📄 outliers.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ import pandas as pd
+│   │ 
+│   │ def detect_outliers_user_cost(consolidated: pd.DataFrame, id_col: str = "__id__", method: str = "iqr", k: float = 1.5) -> pd.DataFrame:
+│   │     df = consolidated.copy()
+│   │     if "custos_num" not in df.columns:
+│   │         df["custos_num"] = pd.to_numeric(df.get("custos"), errors="coerce")
+│   │ 
+│   │     agg = df.groupby(id_col, dropna=True)["custos_num"].sum(min_count=1).reset_index()
+│   │     agg = agg.rename(columns={"custos_num": "custo_total"})
+│   │     x = agg["custo_total"].dropna()
+│   │ 
+│   │     if x.empty:
+│   │         agg["is_outlier"] = False
+│   │         agg["limiar"] = None
+│   │         return agg
+│   │ 
+│   │     if method == "iqr":
+│   │         q1 = x.quantile(0.25)
+│   │         q3 = x.quantile(0.75)
+│   │         iqr = q3 - q1
+│   │         upper = q3 + k * iqr
+│   │         agg["limiar"] = float(upper)
+│   │         agg["is_outlier"] = agg["custo_total"] > upper
+│   │     else:
+│   │         med = x.median()
+│   │         mad = (x - med).abs().median()
+│   │         if mad == 0:
+│   │             agg["limiar"] = None
+│   │             agg["is_outlier"] = False
+│   │         else:
+│   │             rz = 0.6745 * (agg["custo_total"] - med) / mad
+│   │             agg["limiar"] = float(k)
+│   │             agg["robust_z"] = rz
+│   │             agg["is_outlier"] = rz > k
+│   │ 
+│   │     return agg.sort_values(["is_outlier", "custo_total"], ascending=[False, False])
+│   │ 
+│   │ def explain_outlier(consolidated: pd.DataFrame, user_id: str, id_col: str = "__id__") -> dict:
+│   │     df = consolidated[consolidated[id_col].astype(str) == str(user_id)].copy()
+│   │     if df.empty:
+│   │         return {}
+│   │ 
+│   │     if "custos_num" not in df.columns:
+│   │         df["custos_num"] = pd.to_numeric(df.get("custos"), errors="coerce")
+│   │ 
+│   │     top_rows = df.sort_values("custos_num", ascending=False).head(15)
+│   │ 
+│   │     def top_by(col: str):
+│   │         if col not in df.columns:
+│   │             return None
+│   │         g = df.groupby(col, dropna=True)["custos_num"].sum(min_count=1).reset_index()
+│   │         return g.sort_values("custos_num", ascending=False).head(15)
+│   │ 
+│   │     return {
+│   │         "top_itens": top_rows[[c for c in [
+│   │             "atendimento", "custos", "custos_num", "antes_depois", "momento_mes",
+│   │             "agrupamento_assistencial", "codigo_servico", "descricao_servico", "chv_internamento"
+│   │         ] if c in top_rows.columns]],
+│   │         "top_servico": top_by("codigo_servico"),
+│   │         "top_agrupamento": top_by("agrupamento_assistencial"),
+│   │         "top_internamento": top_by("chv_internamento"),
+│   │     }
+│   │ 
+│   └────────────────
+│
+├── 📄 prediction.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ 
+│   │ import numpy as np
+│   │ import pandas as pd
+│   │ 
+│   │ 
+│   │ def calculate_linear_trend(df: pd.DataFrame) -> dict | None:
+│   │     """
+│   │     Regressão linear simples sobre custos mensais (pós-entrada),
+│   │     usando os dados já filtrados (ex.: DENTRO do período).
+│   │ 
+│   │     Retorna:
+│   │       - prediction_raw: previsão "crua" (pode ser negativa)
+│   │       - prediction: previsão ajustada (não negativa) => max(0, prediction_raw)
+│   │       - was_clamped: se houve clamp para 0
+│   │       - slope/intercept e memória de cálculo
+│   │     """
+│   │     if df is None or df.empty:
+│   │         return None
+│   │ 
+│   │     if "momento_mes" not in df.columns or "custos_num" not in df.columns:
+│   │         return None
+│   │ 
+│   │     # Série mensal: somente meses pós-entrada (momento_mes > 0)
+│   │     tmp = df.copy()
+│   │     tmp = tmp[tmp["momento_mes"].notna()]
+│   │     tmp["momento_mes"] = tmp["momento_mes"].astype(int)
+│   │ 
+│   │     tmp = tmp[tmp["momento_mes"] > 0]
+│   │     if tmp.empty:
+│   │         return None
+│   │ 
+│   │     # custos_num pode ter NaN
+│   │     tmp = tmp[tmp["custos_num"].notna()]
+│   │     if tmp.empty:
+│   │         return None
+│   │ 
+│   │     monthly = (
+│   │         tmp.groupby("momento_mes", as_index=False)["custos_num"]
+│   │         .sum()
+│   │         .sort_values("momento_mes")
+│   │     )
+│   │ 
+│   │     # precisa de pelo menos 2 pontos
+│   │     if monthly.shape[0] < 2:
+│   │         return None
+│   │ 
+│   │     x = monthly["momento_mes"].to_numpy(dtype=float)
+│   │     y = monthly["custos_num"].to_numpy(dtype=float)
+│   │ 
+│   │     # Regressão linear y = a*x + b
+│   │     # a = slope, b = intercept
+│   │     slope, intercept = np.polyfit(x, y, 1)
+│   │ 
+│   │     next_month = int(monthly["momento_mes"].max() + 1)
+│   │     prediction_raw = float(slope * next_month + intercept)
+│   │ 
+│   │     # clamp para custo não-negativo
+│   │     prediction = max(0.0, prediction_raw)
+│   │     was_clamped = prediction_raw < 0
+│   │ 
+│   │     # Memória de cálculo (auditável)
+│   │     n = int(len(x))
+│   │     sum_x = float(x.sum())
+│   │     sum_y = float(y.sum())
+│   │     sum_xy = float((x * y).sum())
+│   │     sum_x2 = float((x * x).sum())
+│   │ 
+│   │     formula = f"y = ({slope:.6f})*x + ({intercept:.6f})"
+│   │ 
+│   │         # tabela mensal (para auditoria/expander) — força python int/float
+│   │     monthly_table = []
+│   │     for _, row in monthly.iterrows():
+│   │         monthly_table.append(
+│   │             {
+│   │                 "Mes": int(row["momento_mes"]),
+│   │                 "Custos": float(row["custos_num"]),
+│   │             }
+│   │         )
+│   │ 
+│   │ 
+│   │     return {
+│   │         "n": n,
+│   │         "sum_x": sum_x,
+│   │         "sum_y": sum_y,
+│   │         "sum_xy": sum_xy,
+│   │         "sum_x2": sum_x2,
+│   │         "slope": float(slope),
+│   │         "intercept": float(intercept),
+│   │         "formula": formula,
+│   │         "next_month": next_month,
+│   │         "prediction_raw": float(prediction_raw),
+│   │         "prediction": float(prediction),
+│   │         "was_clamped": bool(was_clamped),
+│   │         "monthly_table": monthly_table,
+│   │     }
+│   │ 
+│   └────────────────
+│
+├── 📄 state.py
+│   ┌─── CONTEÚDO ───
+│   │ import streamlit as st
+│   │ from src.storage import ProjectStore
+│   │ 
+│   │ KEYS = [
+│   │     "benef_df",
+│   │     "ficha_df",
+│   │     "benef_mapping",
+│   │     "ficha_mapping",
+│   │     "analysis_config",
+│   │     "consolidated_df",
+│   │     "outliers_df",
+│   │     # contexto persistente
+│   │     "active_project_id",
+│   │     "active_round_id",
+│   │     "current",  # <-- ADICIONADO (compat com páginas que usam current)
+│   │     "hydrated_from_disk",
+│   │ ]
+│   │ 
+│   │ def _sync_current():
+│   │     """Garante que st.session_state.current exista e esteja alinhado com active_*."""
+│   │     pid = st.session_state.get("active_project_id")
+│   │     rid = st.session_state.get("active_round_id")
+│   │     st.session_state["current"] = {"project_id": pid, "round_id": rid}
+│   │ 
+│   │ def init_state():
+│   │     # defaults
+│   │     for k in KEYS:
+│   │         st.session_state.setdefault(k, None)
+│   │ 
+│   │     # store singleton na sessão
+│   │     if "store" not in st.session_state or st.session_state.store is None:
+│   │         st.session_state.store = ProjectStore()
+│   │ 
+│   │     # 1) Se já existe current na sessão (alguma página pode ter setado), usa ele
+│   │     cur_ss = st.session_state.get("current") or {}
+│   │     if st.session_state.active_project_id is None and cur_ss.get("project_id"):
+│   │         st.session_state.active_project_id = cur_ss.get("project_id")
+│   │     if st.session_state.active_round_id is None and cur_ss.get("round_id"):
+│   │         st.session_state.active_round_id = cur_ss.get("round_id")
+│   │ 
+│   │     # 2) Se ainda não tem active_*, tenta carregar do disco
+│   │     cur_disk = st.session_state.store.get_current() or {}
+│   │     if st.session_state.active_project_id is None and cur_disk.get("project_id"):
+│   │         st.session_state.active_project_id = cur_disk["project_id"]
+│   │     if st.session_state.active_round_id is None and cur_disk.get("round_id"):
+│   │         st.session_state.active_round_id = cur_disk["round_id"]
+│   │ 
+│   │     # 3) Sempre sincroniza o current
+│   │     _sync_current()
+│   │ 
+│   │     # hidratar só uma vez por sessão
+│   │     if not st.session_state.hydrated_from_disk:
+│   │         pid = st.session_state.active_project_id
+│   │         rid = st.session_state.active_round_id
+│   │ 
+│   │         if pid and rid:
+│   │             # inputs
+│   │             if st.session_state.benef_df is None or st.session_state.ficha_df is None:
+│   │                 inp = st.session_state.store.load_inputs(pid, rid)
+│   │                 st.session_state.benef_df = inp.get("benef_df")
+│   │                 st.session_state.ficha_df = inp.get("ficha_df")
+│   │ 
+│   │             # configs
+│   │             cfg = st.session_state.store.load_config(pid, rid) or {}
+│   │             mapping = cfg.get("mapping") or {}
+│   │             if mapping:
+│   │                 st.session_state.benef_mapping = mapping.get("benef_mapping")
+│   │                 st.session_state.ficha_mapping = mapping.get("ficha_mapping")
+│   │ 
+│   │             if cfg.get("analysis_config") and st.session_state.analysis_config is None:
+│   │                 st.session_state.analysis_config = cfg["analysis_config"]
+│   │ 
+│   │             # outputs
+│   │             outs = st.session_state.store.load_outputs(pid, rid) or {}
+│   │             if st.session_state.consolidated_df is None and outs.get("consolidated_df") is not None:
+│   │                 st.session_state.consolidated_df = outs["consolidated_df"]
+│   │             if st.session_state.outliers_df is None and outs.get("outliers_df") is not None:
+│   │                 st.session_state.outliers_df = outs["outliers_df"]
+│   │ 
+│   │         st.session_state.hydrated_from_disk = True
+│   │ 
+│   │ def reset_all():
+│   │     for k in KEYS:
+│   │         st.session_state[k] = None
+│   │     st.session_state.hydrated_from_disk = False
+│   │ 
+│   └────────────────
+│
+├── 📄 storage.py
+│   ┌─── CONTEÚDO ───
+│   │ from __future__ import annotations
+│   │ 
+│   │ import os
+│   │ import json
+│   │ import uuid
+│   │ import hashlib
+│   │ from json import JSONDecodeError
+│   │ from dataclasses import dataclass
+│   │ from datetime import datetime
+│   │ from pathlib import Path
+│   │ from typing import Optional, Dict, Any, List
+│   │ 
+│   │ import pandas as pd
+│   │ 
+│   │ 
+│   │ def _now_iso() -> str:
+│   │     return datetime.now().isoformat(timespec="seconds")
+│   │ 
+│   │ 
+│   │ def _slug(s: str) -> str:
+│   │     s = "".join(ch if ch.isalnum() else "_" for ch in s.strip())
+│   │     s = "_".join([p for p in s.split("_") if p])
+│   │     return s[:60] if s else "item"
+│   │ 
+│   │ 
+│   │ def _sha256_file(path: Path) -> str:
+│   │     h = hashlib.sha256()
+│   │     with open(path, "rb") as f:
+│   │         for chunk in iter(lambda: f.read(1024 * 1024), b""):
+│   │             h.update(chunk)
+│   │     return h.hexdigest()
+│   │ 
+│   │ 
+│   │ def _read_json(path, default=None):
+│   │     try:
+│   │         with open(path, "r", encoding="utf-8") as f:
+│   │             return json.load(f)
+│   │     except FileNotFoundError:
+│   │         return default
+│   │     except JSONDecodeError:
+│   │         # Se o arquivo estiver corrompido, não derruba o app
+│   │         try:
+│   │             bad_path = str(path) + ".corrupted"
+│   │             if os.path.exists(path):
+│   │                 os.replace(path, bad_path)
+│   │         except Exception:
+│   │             pass
+│   │         return default
+│   │     except Exception:
+│   │         return default
+│   │ 
+│   │ 
+│   │ def _json_default(o):
+│   │     # Converte tipos numpy/pandas para tipos serializáveis em JSON
+│   │     try:
+│   │         import numpy as np
+│   │         import pandas as pd
+│   │ 
+│   │         if isinstance(o, (np.integer,)):
+│   │             return int(o)
+│   │         if isinstance(o, (np.floating,)):
+│   │             return float(o)
+│   │         if isinstance(o, (np.bool_,)):
+│   │             return bool(o)
+│   │         if isinstance(o, (pd.Timestamp,)):
+│   │             return o.isoformat()
+│   │     except Exception:
+│   │         pass
+│   │ 
+│   │     # fallback: string (último recurso)
+│   │     return str(o)
+│   │ 
+│   │ 
+│   │ def _write_json(path, obj):
+│   │     """
+│   │     Escrita robusta:
+│   │       - garante diretório
+│   │       - escreve em tmp único
+│   │       - flush + fsync
+│   │       - os.replace (atômico)
+│   │       - fallback para escrita direta em caso de erro
+│   │     """
+│   │     path = Path(path)
+│   │     path.parent.mkdir(parents=True, exist_ok=True)
+│   │ 
+│   │     tmp = path.with_suffix(path.suffix + f".{uuid.uuid4().hex}.tmp")
+│   │     try:
+│   │         with open(tmp, "w", encoding="utf-8") as f:
+│   │             json.dump(obj, f, ensure_ascii=False, indent=2, default=_json_default)
+│   │             f.flush()
+│   │             os.fsync(f.fileno())
+│   │         os.replace(str(tmp), str(path))
+│   │     except Exception:
+│   │         # cleanup tmp
+│   │         try:
+│   │             if tmp.exists():
+│   │                 tmp.unlink()
+│   │         except Exception:
+│   │             pass
+│   │ 
+│   │         # fallback: escrita direta (não atômica)
+│   │         with open(path, "w", encoding="utf-8") as f:
+│   │             json.dump(obj, f, ensure_ascii=False, indent=2, default=_json_default)
+│   │ 
+│   │ 
+│   │ @dataclass
+│   │ class RoundPaths:
+│   │     root: Path
+│   │     inputs: Path
+│   │     config: Path
+│   │     outputs: Path
+│   │     audit: Path
+│   │     reports: Path
+│   │ 
+│   │ 
+│   │ class ProjectStore:
+│   │     """
+│   │     Armazenamento em disco:
+│   │       data/projects/<project_id>/rounds/<round_id>/...
+│   │     """
+│   │ 
+│   │     def __init__(self, base_dir: str = "data/projects"):
+│   │         self.base_dir = Path(base_dir)
+│   │         self.base_dir.mkdir(parents=True, exist_ok=True)
+│   │         self.index_path = self.base_dir / "index.json"
+│   │         self.current_path = self.base_dir / "_current.json"
+│   │         if not self.index_path.exists():
+│   │             _write_json(self.index_path, {"projects": []})
+│   │ 
+│   │     # ---------- Index / Current ----------
+│   │     def list_projects(self) -> List[Dict[str, Any]]:
+│   │         idx = _read_json(self.index_path, {"projects": []})
+│   │         return idx.get("projects", [])
+│   │ 
+│   │     def _save_index(self, projects: List[Dict[str, Any]]):
+│   │         _write_json(self.index_path, {"projects": projects})
+│   │ 
+│   │     def get_current(self) -> Dict[str, Optional[str]]:
+│   │         cur = _read_json(self.current_path, {"project_id": None, "round_id": None})
+│   │         return {"project_id": cur.get("project_id"), "round_id": cur.get("round_id")}
+│   │ 
+│   │     def set_current(self, project_id: str, round_id: str):
+│   │         _write_json(self.current_path, {"project_id": project_id, "round_id": round_id, "updated_at": _now_iso()})
+│   │ 
+│   │     # ---------- Projects ----------
+│   │     def create_project(self, name: str, unimed: str = "", tags: Optional[List[str]] = None, description: str = "") -> str:
+│   │         project_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{_slug(name)}"
+│   │         root = self.base_dir / project_id
+│   │         root.mkdir(parents=True, exist_ok=True)
+│   │ 
+│   │         project_meta = {
+│   │             "project_id": project_id,
+│   │             "name": name,
+│   │             "unimed": unimed,
+│   │             "tags": tags or [],
+│   │             "description": description,
+│   │             "created_at": _now_iso(),
+│   │             "updated_at": _now_iso(),
+│   │         }
+│   │         _write_json(root / "project.json", project_meta)
+│   │ 
+│   │         projects = self.list_projects()
+│   │         projects.append(project_meta)
+│   │         self._save_index(projects)
+│   │         return project_id
+│   │ 
+│   │     def read_project(self, project_id: str) -> Dict[str, Any]:
+│   │         return _read_json(self.base_dir / project_id / "project.json", {})
+│   │ 
+│   │     def list_rounds(self, project_id: str) -> List[Dict[str, Any]]:
+│   │         rounds_dir = self.base_dir / project_id / "rounds"
+│   │         if not rounds_dir.exists():
+│   │             return []
+│   │         rounds = []
+│   │         for rd in sorted(rounds_dir.iterdir()):
+│   │             if rd.is_dir():
+│   │                 meta = _read_json(rd / "round.json", {})
+│   │                 if meta:
+│   │                     rounds.append(meta)
+│   │         return rounds
+│   │ 
+│   │     # ---------- Rounds ----------
+│   │     def create_round(
+│   │         self,
+│   │         project_id: str,
+│   │         name: str,
+│   │         competencia: str = "",
+│   │         notes: str = "",
+│   │         copy_from_round_id: Optional[str] = None,
+│   │     ) -> str:
+│   │         round_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{_slug(name)}"
+│   │         rd_root = self.base_dir / project_id / "rounds" / round_id
+│   │ 
+│   │         paths = self.round_paths(project_id, round_id)
+│   │         for p in [paths.inputs, paths.config, paths.outputs, paths.audit, paths.reports]:
+│   │             p.mkdir(parents=True, exist_ok=True)
+│   │ 
+│   │         meta = {
+│   │             "project_id": project_id,
+│   │             "round_id": round_id,
+│   │             "name": name,
+│   │             "competencia": competencia,
+│   │             "notes": notes,
+│   │             "created_at": _now_iso(),
+│   │             "updated_at": _now_iso(),
+│   │             "copied_from": copy_from_round_id,
+│   │         }
+│   │         _write_json(rd_root / "round.json", meta)
+│   │ 
+│   │         # Copiar configs/filtros/mapping (não copia inputs)
+│   │         if copy_from_round_id:
+│   │             src = self.round_paths(project_id, copy_from_round_id)
+│   │             for fname in ["mapping.json", "analysis_config.json", "filters.json"]:
+│   │                 sp = src.config / fname
+│   │                 if sp.exists():
+│   │                     dp = paths.config / fname
+│   │                     dp.parent.mkdir(parents=True, exist_ok=True)
+│   │                     dp.write_bytes(sp.read_bytes())
+│   │ 
+│   │         # atualizar project updated_at
+│   │         pm = self.read_project(project_id)
+│   │         if pm:
+│   │             pm["updated_at"] = _now_iso()
+│   │             _write_json(self.base_dir / project_id / "project.json", pm)
+│   │ 
+│   │         return round_id
+│   │ 
+│   │     def round_paths(self, project_id: str, round_id: str) -> RoundPaths:
+│   │         root = self.base_dir / project_id / "rounds" / round_id
+│   │         return RoundPaths(
+│   │             root=root,
+│   │             inputs=root / "inputs",
+│   │             config=root / "config",
+│   │             outputs=root / "outputs",
+│   │             audit=root / "audit",
+│   │             reports=root / "reports",
+│   │         )
+│   │ 
+│   │     # ---------- Save / Load helpers ----------
+│   │     def save_inputs(self, project_id: str, round_id: str, benef_df: pd.DataFrame, ficha_df: pd.DataFrame) -> Dict[str, Any]:
+│   │         p = self.round_paths(project_id, round_id)
+│   │ 
+│   │         benef_path = p.inputs / "beneficiarios.parquet"
+│   │         ficha_path = p.inputs / "ficha.parquet"
+│   │ 
+│   │         benef_df.to_parquet(benef_path, index=False)
+│   │         ficha_df.to_parquet(ficha_path, index=False)
+│   │ 
+│   │         meta = {
+│   │             "saved_at": _now_iso(),
+│   │             "beneficiarios": {
+│   │                 "path": str(benef_path),
+│   │                 "sha256": _sha256_file(benef_path),
+│   │                 "rows": int(benef_df.shape[0]),
+│   │                 "cols": int(benef_df.shape[1]),
+│   │             },
+│   │             "ficha": {
+│   │                 "path": str(ficha_path),
+│   │                 "sha256": _sha256_file(ficha_path),
+│   │                 "rows": int(ficha_df.shape[0]),
+│   │                 "cols": int(ficha_df.shape[1]),
+│   │             },
+│   │         }
+│   │         _write_json(p.inputs / "inputs_hash.json", meta)
+│   │         return meta
+│   │ 
+│   │     def load_inputs(self, project_id: str, round_id: str) -> Dict[str, Optional[pd.DataFrame]]:
+│   │         p = self.round_paths(project_id, round_id)
+│   │         benef_path = p.inputs / "beneficiarios.parquet"
+│   │         ficha_path = p.inputs / "ficha.parquet"
+│   │         out = {"benef_df": None, "ficha_df": None}
+│   │         if benef_path.exists():
+│   │             out["benef_df"] = pd.read_parquet(benef_path)
+│   │         if ficha_path.exists():
+│   │             out["ficha_df"] = pd.read_parquet(ficha_path)
+│   │         return out
+│   │ 
+│   │     def save_config(self, project_id: str, round_id: str, mapping: dict | None, analysis_config: dict | None, filters: dict | None):
+│   │         p = self.round_paths(project_id, round_id)
+│   │         if mapping is not None:
+│   │             _write_json(p.config / "mapping.json", mapping)
+│   │         if analysis_config is not None:
+│   │             _write_json(p.config / "analysis_config.json", analysis_config)
+│   │         if filters is not None:
+│   │             _write_json(p.config / "filters.json", filters)
+│   │ 
+│   │     def load_config(self, project_id: str, round_id: str) -> Dict[str, Any]:
+│   │         p = self.round_paths(project_id, round_id)
+│   │         return {
+│   │             "mapping": _read_json(p.config / "mapping.json", None),
+│   │             "analysis_config": _read_json(p.config / "analysis_config.json", None),
+│   │             "filters": _read_json(p.config / "filters.json", None),
+│   │         }
+│   │ 
+│   │     def save_outputs(
+│   │         self,
+│   │         project_id: str,
+│   │         round_id: str,
+│   │         consolidated_df: pd.DataFrame | None = None,
+│   │         resumo_dentro: pd.DataFrame | None = None,
+│   │         resumo_fora: pd.DataFrame | None = None,
+│   │         outliers_df: pd.DataFrame | None = None,
+│   │         trend_json: dict | None = None,
+│   │     ):
+│   │         p = self.round_paths(project_id, round_id)
+│   │         if consolidated_df is not None:
+│   │             consolidated_df.to_parquet(p.outputs / "consolidated.parquet", index=False)
+│   │         if resumo_dentro is not None:
+│   │             resumo_dentro.to_parquet(p.outputs / "resumo_dentro.parquet", index=False)
+│   │         if resumo_fora is not None:
+│   │             resumo_fora.to_parquet(p.outputs / "resumo_fora.parquet", index=False)
+│   │         if outliers_df is not None:
+│   │             outliers_df.to_parquet(p.outputs / "outliers.parquet", index=False)
+│   │         if trend_json is not None:
+│   │             _write_json(p.outputs / "trend.json", trend_json)
+│   │ 
+│   │         # marca updated_at
+│   │         rp = p.root / "round.json"
+│   │         meta = _read_json(rp, {})
+│   │         if meta:
+│   │             meta["updated_at"] = _now_iso()
+│   │             _write_json(rp, meta)
+│   │ 
+│   │     def load_outputs(self, project_id: str, round_id: str) -> Dict[str, Any]:
+│   │         p = self.round_paths(project_id, round_id)
+│   │         out = {
+│   │             "consolidated_df": None,
+│   │             "resumo_dentro": None,
+│   │             "resumo_fora": None,
+│   │             "outliers_df": None,
+│   │             "trend": None,
+│   │         }
+│   │         if (p.outputs / "consolidated.parquet").exists():
+│   │             out["consolidated_df"] = pd.read_parquet(p.outputs / "consolidated.parquet")
+│   │         if (p.outputs / "resumo_dentro.parquet").exists():
+│   │             out["resumo_dentro"] = pd.read_parquet(p.outputs / "resumo_dentro.parquet")
+│   │         if (p.outputs / "resumo_fora.parquet").exists():
+│   │             out["resumo_fora"] = pd.read_parquet(p.outputs / "resumo_fora.parquet")
+│   │         if (p.outputs / "outliers.parquet").exists():
+│   │             out["outliers_df"] = pd.read_parquet(p.outputs / "outliers.parquet")
+│   │         out["trend"] = _read_json(p.outputs / "trend.json", None)
+│   │         return out
+│   │ 
+│   │     # ---------- Convenience ----------
+│   │     def has_inputs(self, project_id: str, round_id: str) -> bool:
+│   │         p = self.round_paths(project_id, round_id)
+│   │         return (p.inputs / "beneficiarios.parquet").exists() and (p.inputs / "ficha.parquet").exists()
+│   │ 
+│   └────────────────
+│
+
+--------------------------------------------------
+
+================================================================================
+ESTATÍSTICAS DO PROJETO
+------------------------------
+Total de pastas processadas: 15
+Total de arquivos encontrados: 48
+Arquivo de documentação: project_documentation_2026-01-27_14-54-06.txt
+================================================================================
